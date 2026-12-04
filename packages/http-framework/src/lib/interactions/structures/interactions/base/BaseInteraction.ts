@@ -2,7 +2,6 @@ import type { RawFile } from '@discordjs/rest';
 import { container } from '@sapphire/pieces';
 import { Result, err } from '@sapphire/result';
 import { isNullish, isNullishOrEmpty, type NonNullObject } from '@sapphire/utilities';
-import { FormDataEncoder } from 'form-data-encoder';
 import {
 	Routes,
 	type APIChannel,
@@ -14,6 +13,7 @@ import {
 } from 'discord-api-types/v10';
 import type { ServerResponse } from 'node:http';
 import { Readable, pipeline } from 'node:stream';
+import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 import { HttpCodes } from '../../../../api/HttpCodes.js';
 import type { DiscordResult } from '../../../utils/util-types.js';
 import { resultFromDiscord } from '../../../utils/util.js';
@@ -267,14 +267,11 @@ export abstract class BaseInteraction<T extends BaseInteractionType = BaseIntera
 
 			form.append('payload_json', new Blob([JSON.stringify(data)], { type: 'application/json' }));
 
-			const encoder = new FormDataEncoder(form);
-			response.setHeader('Content-Type', encoder.headers['Content-Type']);
+			// `Response` encodes the multipart body and its boundary, no dependency needed:
+			const encoded = new globalThis.Response(form);
+			response.setHeader('Content-Type', encoded.headers.get('Content-Type')!);
 
-			if (encoder.headers['Content-Length']) {
-				response.setHeader('Content-Length', encoder.headers['Content-Length']);
-			}
-
-			const readable = Readable.from(encoder);
+			const readable = Readable.fromWeb(encoded.body! as WebReadableStream);
 			return new Promise<void>((resolve, reject) => {
 				response.on('close', resolve).on('error', reject);
 				pipeline(readable, response, (err) => {

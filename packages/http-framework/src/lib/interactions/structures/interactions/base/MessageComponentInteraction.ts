@@ -47,9 +47,9 @@ export abstract class MessageComponentInteraction<T extends MessageComponentInte
 	 * Edits the original interaction message.
 	 * @param options The data to be sent.
 	 */
-	public async update(options: UpdateOptions): Promise<PartialMessage<this>> {
-		const { files, ...data } = options;
-		const body: UpdateData = { type: InteractionResponseType.UpdateMessage, data };
+	public async update(options?: UpdateOptions): Promise<PartialMessage<this>> {
+		const { files, ...data } = options ?? {};
+		const body: UpdateData = { type: InteractionResponseType.UpdateMessage, data: options && data };
 		await this._sendReply(body, files);
 		return new PartialMessage(this);
 	}
