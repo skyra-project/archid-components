@@ -1,5 +1,5 @@
-import { none, some, type Option } from '@sapphire/result';
-import { Json, safeFetch, type FetchResult } from '@skyra/safe-fetch';
+import { none, ok, some, type Option } from '@sapphire/result';
+import { Json, safeFetch, type AsyncFetchResult, type FetchError } from '@skyra/safe-fetch';
 import { createHmac, type BinaryLike } from 'node:crypto';
 import { URL } from 'node:url';
 import { BaseUrlHelix } from './constants.js';
@@ -33,7 +33,7 @@ let BearerToken: Option<TwitchHelixBearerToken> = none;
  * @param params An object with lists of Twitch User IDs and/or Twitch User Logins.
  * @returns The Twitch user data for every provided ID and/or login that matches a valid user.
  */
-export async function fetchUsers({ ids = [], logins = [] }: TwitchFetchUsersParameters = { ids: [], logins: [] }) {
+export function fetchUsers({ ids = [], logins = [] }: TwitchFetchUsersParameters = { ids: [], logins: [] }) {
 	const search: string[] = [];
 	for (const id of ids) search.push(`id=${encodeURIComponent(id)}`);
 	for (const login of logins) search.push(`login=${encodeURIComponent(login)}`);
@@ -73,9 +73,9 @@ export async function fetchStream(streamerId: string): Promise<TwitchHelixStream
  *
  * @param followerId The Twitch User ID of the user of whom you want to check if they are following {@link streamerId}.
  * @param streamerId The Twitch User ID of the user of whom you want to check if they are followed by {@link followerId}.
- * @returns A {@link FetchResult} that contains the object with details of whether {@link followerId} follows {@link streamerId}
+ * @returns An {@link AsyncFetchResult} that contains the object with details of whether {@link followerId} follows {@link streamerId}
  */
-export async function fetchUserFollowage(followerId: string, streamerId: string) {
+export function fetchUserFollowage(followerId: string, streamerId: string) {
 	return getRequest<TwitchHelixResponse<TwitchHelixUserFollowsResult> & { total: number }>(
 		`users/follows?from_id=${followerId}&to_id=${streamerId}`
 	);
@@ -170,7 +170,7 @@ export async function removeEventSubscription(subscriptionId: string): Promise<v
  *
  * @returns The current subscriptions
  */
-export async function getCurrentTwitchSubscriptions(): Promise<FetchResult<TwitchHelixResponse<TwitchEventSubResult>>> {
+export function getCurrentTwitchSubscriptions(): AsyncFetchResult<TwitchHelixResponse<TwitchEventSubResult>> {
 	return getRequest<TwitchHelixResponse<TwitchEventSubResult>>('eventsub/subscriptions');
 }
 
@@ -178,10 +178,14 @@ export async function getCurrentTwitchSubscriptions(): Promise<FetchResult<Twitc
  * A tiny wrapper around {@link Json}({@link safeFetch}) that implements {@link fetchBearer} to set the proper headers
  * and adds the {@link BaseUrlHelix} for the base path.
  * @param path The Twitch Path to fetch
- * @returns The response to the request
+ * @returns The response to the request. It rejects instead if {@link getHeaders} throws, such as when the client
+ * credentials are not set.
  */
-export async function getRequest<T extends object>(path: string): Promise<FetchResult<T>> {
-	return Json<T>(safeFetch(`${BaseUrlHelix}/${path}`, { headers: await getHeaders() }));
+export function getRequest<T extends object>(path: string): AsyncFetchResult<T> {
+	return ok<void, FetchError>()
+		.toAsync()
+		.map(() => getHeaders())
+		.andThen((headers) => Json<T>(safeFetch(`${BaseUrlHelix}/${path}`, { headers })));
 }
 
 /**

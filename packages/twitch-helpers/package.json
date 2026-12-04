@@ -52,7 +52,7 @@
 		"access": "public"
 	},
 	"dependencies": {
-		"@sapphire/result": "^3.0.0",
+		"@sapphire/result": "^3.1.0",
 		"@skyra/env-utilities": "workspace:^",
 		"@skyra/safe-fetch": "workspace:^"
 	},
