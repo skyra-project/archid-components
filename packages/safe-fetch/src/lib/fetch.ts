@@ -1,47 +1,57 @@
 // eslint-disable-next-line spaced-comment
 /// <reference lib="dom" />
 
-import { err, ok, type Result } from '@sapphire/result';
+import { AsyncResult, err, ok, type Result } from '@sapphire/result';
 import { HttpError } from './HttpError';
 
 export type Awaitable<T> = PromiseLike<T> | T;
 
-export async function safeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<FetchResult<Response>> {
-	try {
-		const response = await fetch(input, init);
-		if (response.ok) return ok(response);
-		return err(new HttpError(response, await response.text()));
-	} catch (error) {
-		return err(error as AbortError);
-	}
+export function safeFetch(input: RequestInfo | URL, init?: RequestInit): AsyncFetchResult<Response> {
+	return AsyncResult.from(async (): Promise<FetchResult<Response>> => {
+		try {
+			const response = await fetch(input, init);
+			if (response.ok) return ok(response);
+			return err(new HttpError(response, await response.text()));
+		} catch (error) {
+			return err(error as AbortError);
+		}
+	});
 }
 
-export async function safeTimedFetch(input: RequestInfo | URL, ms: number, init?: Omit<RequestInit, 'signal'>): Promise<FetchResult<Response>> {
-	const controller = new AbortController();
-	const timer = setTimeout(() => controller.abort(), ms);
-	const result = await safeFetch(input, { ...init, signal: controller.signal });
-	clearTimeout(timer);
-	return result;
+export function safeTimedFetch(input: RequestInfo | URL, ms: number, init?: Omit<RequestInit, 'signal'>): AsyncFetchResult<Response> {
+	return AsyncResult.from(async (): Promise<FetchResult<Response>> => {
+		const controller = new AbortController();
+		const timer = setTimeout(() => controller.abort(), ms);
+		try {
+			return await safeFetch(input, { ...init, signal: controller.signal });
+		} finally {
+			clearTimeout(timer);
+		}
+	});
 }
 
-export async function Text(result: Awaitable<FetchResult<Response>>): Promise<FetchResult<string>> {
-	return (await result).map((response) => response.text()).intoPromise();
+export function Text(result: Awaitable<FetchResult<Response>>): AsyncFetchResult<string> {
+	return fromFetchResult(result).map((response) => response.text());
 }
 
-export async function Json<T extends object>(result: Awaitable<FetchResult<Response>>): Promise<FetchResult<T>> {
-	return (await result).map((response) => response.json()).intoPromise();
+export function Json<T extends object>(result: Awaitable<FetchResult<Response>>): AsyncFetchResult<T> {
+	return fromFetchResult(result).map((response) => response.json() as Promise<T>);
 }
 
-export async function Blob(result: Awaitable<FetchResult<Response>>): Promise<FetchResult<Blob>> {
-	return (await result).map((response) => response.blob()).intoPromise();
+export function Blob(result: Awaitable<FetchResult<Response>>): AsyncFetchResult<Blob> {
+	return fromFetchResult(result).map((response) => response.blob());
 }
 
-export async function ArrayBuffer(result: Awaitable<FetchResult<Response>>): Promise<FetchResult<ArrayBuffer>> {
-	return (await result).map((response) => response.arrayBuffer()).intoPromise();
+export function ArrayBuffer(result: Awaitable<FetchResult<Response>>): AsyncFetchResult<ArrayBuffer> {
+	return fromFetchResult(result).map((response) => response.arrayBuffer());
 }
 
-export async function FormData(result: Awaitable<FetchResult<Response>>): Promise<FetchResult<FormData>> {
-	return (await result).map((response) => response.formData()).intoPromise();
+export function FormData(result: Awaitable<FetchResult<Response>>): AsyncFetchResult<FormData> {
+	return fromFetchResult(result).map((response) => response.formData());
+}
+
+function fromFetchResult(result: Awaitable<FetchResult<Response>>): AsyncFetchResult<Response> {
+	return AsyncResult.from<Response, FetchError>(result);
 }
 
 export function isAbortError(error: Error): error is AbortError {
@@ -51,3 +61,4 @@ export function isAbortError(error: Error): error is AbortError {
 export type AbortError = Error & { name: 'AbortError' };
 export type FetchError = HttpError | AbortError;
 export type FetchResult<T> = Result<T, FetchError>;
+export type AsyncFetchResult<T> = AsyncResult<T, FetchError>;

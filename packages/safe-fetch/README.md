@@ -10,9 +10,12 @@ A fetch wrapper on top of Rust's Result, powered by [`@sapphire/result`](https:/
 ## Usage
 
 ```typescript
-import { safeFetch, json } from '@skyra/safe-fetch';
+import { Json, safeFetch } from '@skyra/safe-fetch';
 
-const data = await json(safeFetch('https://api.example.org'));
+// Every function returns an `AsyncResult`, so the steps chain without awaiting each one:
+const name = await Json<{ name: string }>(safeFetch('https://api.example.org'))
+	.map((data) => data.name)
+	.unwrapOr('unknown');
 
-console.log(data);
+console.log(name);
 ```
