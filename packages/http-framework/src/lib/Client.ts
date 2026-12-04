@@ -52,9 +52,10 @@ export class Client extends AsyncEventEmitter<MappedClientEvents> {
 		}
 
 		if (options.core && isGatewayClient(options.core)) {
-			options.core.on(GatewayDispatchEvents.InteractionCreate, ({ data }) => {
-				this.handleGatewayInteraction(data).catch((error: unknown) => this.emit('error', error));
-			});
+			// Returning the promise lets core's `waitForAllListenersToComplete()` wait for the reply:
+			options.core.on(GatewayDispatchEvents.InteractionCreate, ({ data }) =>
+				this.handleGatewayInteraction(data).catch((error: unknown) => void this.emit('error', error))
+			);
 		}
 
 		container.client = this;
