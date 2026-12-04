@@ -8,7 +8,7 @@ import {
 	type APIApplicationCommandInteractionData,
 	type APIPrimaryEntryPointCommandInteraction
 } from 'discord-api-types/v10';
-import type { InteractionResponse } from '../api/GatewayResponse.js';
+import type { ServerResponse } from 'node:http';
 import { HttpCodes } from '../api/HttpCodes.js';
 import {
 	transformAutocompleteInteraction,
@@ -43,9 +43,9 @@ export class CommandStore extends Store<Command, 'commands'> {
 	 * @returns A promise that resolves to the server response.
 	 */
 	public async runApplicationCommand(
-		response: InteractionResponse,
+		response: ServerResponse,
 		interaction: Exclude<APIApplicationCommandInteraction, APIPrimaryEntryPointCommandInteraction>
-	): Promise<InteractionResponse> {
+	): Promise<ServerResponse> {
 		const command = this.router.get(interaction);
 		if (!command) {
 			container.client.emit('commandNameUnknown', interaction, response);
@@ -80,9 +80,9 @@ export class CommandStore extends Store<Command, 'commands'> {
 	 * @returns A promise that resolves to the server response.
 	 */
 	public async runApplicationCommandAutocomplete(
-		response: InteractionResponse,
+		response: ServerResponse,
 		interaction: APIApplicationCommandAutocompleteInteraction
-	): Promise<InteractionResponse> {
+	): Promise<ServerResponse> {
 		if (!interaction.data?.name) {
 			container.client.emit('commandNameMissing', interaction, response);
 			response.statusCode = HttpCodes.BadRequest;

@@ -101,6 +101,8 @@ await client.load();
 await client.listen({ port: 3000 });
 ```
 
+A bot that also connects to the gateway can share its REST (and its rate limits) by passing it as `rest`, such as `new Client({ rest: core.rest })` for a `@discordjs/core` client; interactions still arrive over HTTP only.
+
 ### ApplicationCommandRegistry
 
 The `ApplicationCommandRegistry` is `@skyra/http-framework`'s centralized registry and uses [`@discordjs/rest`] to register them in Discord.

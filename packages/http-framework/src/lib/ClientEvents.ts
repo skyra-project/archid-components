@@ -4,32 +4,32 @@ import type {
 	APIMessageComponentInteraction,
 	APIModalSubmitInteraction
 } from 'discord-api-types/v10';
-import type { InteractionResponse } from './api/GatewayResponse.js';
+import type { ServerResponse } from 'node:http';
 import type { Command } from './structures/Command.js';
 import type { InteractionHandler } from './structures/InteractionHandler.js';
 
 export interface ClientEventCommandContext {
 	command: Command;
 	interaction: APIApplicationCommandInteraction;
-	response: InteractionResponse;
+	response: ServerResponse;
 }
 
 export interface ClientEventAutocompleteContext {
 	command: Command;
 	interaction: APIApplicationCommandAutocompleteInteraction;
-	response: InteractionResponse;
+	response: ServerResponse;
 }
 
 export interface ClientEventInteractionHandlerContext {
 	handler: InteractionHandler;
 	interaction: APIMessageComponentInteraction | APIModalSubmitInteraction;
-	response: InteractionResponse;
+	response: ServerResponse;
 }
 
 export interface ClientEvents {
 	error: [error: unknown];
-	commandNameMissing: [interaction: APIApplicationCommandAutocompleteInteraction, response: InteractionResponse];
-	commandNameUnknown: [interaction: APIApplicationCommandInteraction | APIApplicationCommandAutocompleteInteraction, response: InteractionResponse];
+	commandNameMissing: [interaction: APIApplicationCommandAutocompleteInteraction, response: ServerResponse];
+	commandNameUnknown: [interaction: APIApplicationCommandInteraction | APIApplicationCommandAutocompleteInteraction, response: ServerResponse];
 	commandMethodUnknown: [context: ClientEventCommandContext];
 	commandRun: [context: ClientEventCommandContext];
 	commandSuccess: [context: ClientEventCommandContext, value: unknown];
@@ -39,8 +39,8 @@ export interface ClientEvents {
 	autocompleteSuccess: [context: ClientEventAutocompleteContext, value: unknown];
 	autocompleteError: [error: unknown, context: ClientEventAutocompleteContext];
 	autocompleteFinish: [context: ClientEventAutocompleteContext];
-	interactionHandlerNameInvalid: [interaction: APIMessageComponentInteraction | APIModalSubmitInteraction, response: InteractionResponse];
-	interactionHandlerNameUnknown: [interaction: APIMessageComponentInteraction | APIModalSubmitInteraction, response: InteractionResponse];
+	interactionHandlerNameInvalid: [interaction: APIMessageComponentInteraction | APIModalSubmitInteraction, response: ServerResponse];
+	interactionHandlerNameUnknown: [interaction: APIMessageComponentInteraction | APIModalSubmitInteraction, response: ServerResponse];
 	interactionHandlerRun: [context: ClientEventInteractionHandlerContext];
 	interactionHandlerSuccess: [context: ClientEventInteractionHandlerContext, value: unknown];
 	interactionHandlerError: [error: unknown, context: ClientEventInteractionHandlerContext];

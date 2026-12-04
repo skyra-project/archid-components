@@ -1,7 +1,7 @@
 import { container, Store } from '@sapphire/pieces';
 import { Result } from '@sapphire/result';
 import type { APIMessageComponentInteraction, APIModalSubmitInteraction } from 'discord-api-types/v10';
-import type { InteractionResponse } from '../api/GatewayResponse.js';
+import type { ServerResponse } from 'node:http';
 import { HttpCodes } from '../api/HttpCodes.js';
 import { handleError, makeInteraction } from '../interactions/utils/util.js';
 import { ErrorMessages } from '../utils/constants.js';
@@ -13,9 +13,9 @@ export class InteractionHandlerStore extends Store<InteractionHandler, 'interact
 	}
 
 	public async runHandler(
-		response: InteractionResponse,
+		response: ServerResponse,
 		interaction: APIMessageComponentInteraction | APIModalSubmitInteraction
-	): Promise<InteractionResponse> {
+	): Promise<ServerResponse> {
 		const parsed = container.idParser.run(interaction.data.custom_id);
 		if (parsed === null) {
 			container.client.emit('interactionHandlerNameInvalid', interaction, response);
