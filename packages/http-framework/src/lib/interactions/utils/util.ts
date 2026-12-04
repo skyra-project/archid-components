@@ -9,7 +9,7 @@ import {
 	type APIMessageComponentButtonInteraction,
 	type APIUserApplicationCommandInteraction
 } from 'discord-api-types/v10';
-import type { ServerResponse } from 'node:http';
+import type { InteractionResponse } from '../../api/GatewayResponse.js';
 import { HttpCodes } from '../../api/HttpCodes.js';
 import { ErrorMessages } from '../../utils/constants.js';
 import {
@@ -28,8 +28,8 @@ import {
 } from '../structures/interactions/index.js';
 import type { AsyncDiscordResult } from './util-types.js';
 
-export function makeInteraction<T extends BaseInteractionType>(response: ServerResponse, interaction: T): TransformRaw<T>;
-export function makeInteraction(response: ServerResponse, interaction: BaseInteractionType) {
+export function makeInteraction<T extends BaseInteractionType>(response: InteractionResponse, interaction: T): TransformRaw<T>;
+export function makeInteraction(response: InteractionResponse, interaction: BaseInteractionType) {
 	switch (interaction.type) {
 		case InteractionType.ApplicationCommand: {
 			switch (interaction.data.type) {
@@ -41,6 +41,8 @@ export function makeInteraction(response: ServerResponse, interaction: BaseInter
 					return new MessageContextMenuCommandInteraction(response, interaction as APIMessageApplicationCommandInteraction);
 				case ApplicationCommandType.PrimaryEntryPoint:
 					throw new Error('PrimaryEntryPoint is not supported');
+				default:
+					throw new Error('Unknown application command type');
 			}
 		}
 		case InteractionType.MessageComponent:
@@ -60,6 +62,8 @@ export function makeInteraction(response: ServerResponse, interaction: BaseInter
 					return new MessageComponentStringSelectInteraction(response, interaction as MessageComponentStringSelectInteraction.Type);
 				case ComponentType.UserSelect:
 					return new MessageComponentUserSelectInteraction(response, interaction as MessageComponentUserSelectInteraction.Type);
+				default:
+					throw new Error('Unknown message component type');
 			}
 		case InteractionType.ApplicationCommandAutocomplete:
 			return new AutocompleteInteraction(response, interaction);
@@ -105,7 +109,7 @@ export type TransformRaw<T extends BaseInteractionType> = T extends Autocomplete
  * @param error The error to handle.
  * @returns The response object.
  */
-export function handleError(response: ServerResponse, error: unknown): ServerResponse {
+export function handleError(response: InteractionResponse, error: unknown): InteractionResponse {
 	container.client.emit('error', error);
 
 	if (!container.client.httpReplyOnError || response.closed) return response;

@@ -11,7 +11,7 @@ import {
 	type RESTGetAPIChannelResult,
 	type RESTGetAPIGuildResult
 } from 'discord-api-types/v10';
-import type { ServerResponse } from 'node:http';
+import { GatewayResponse, type InteractionResponse } from '../../../../api/GatewayResponse.js';
 import { Readable, pipeline } from 'node:stream';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 import { HttpCodes } from '../../../../api/HttpCodes.js';
@@ -23,9 +23,9 @@ export type BaseInteractionType = Exclude<APIInteraction, APIPingInteraction>;
 
 export abstract class BaseInteraction<T extends BaseInteractionType = BaseInteractionType> {
 	protected readonly [Data]: T;
-	protected readonly [Response]: ServerResponse;
+	protected readonly [Response]: InteractionResponse;
 
-	public constructor(response: ServerResponse, data: T) {
+	public constructor(response: InteractionResponse, data: T) {
 		this[Data] = data;
 		this[Response] = response;
 	}
@@ -243,26 +243,19 @@ export abstract class BaseInteraction<T extends BaseInteractionType = BaseIntera
 		return resultFromDiscord(container.rest.get(Routes.guild(this.guildId)) as Promise<RESTGetAPIGuildResult>);
 	}
 
-	protected _sendReply(data: NonNullObject, files?: RawFile[]) {
+	protected async _sendReply(data: NonNullObject, files?: RawFile[]): Promise<void> {
 		const response = this[Response];
 		if (response.writableEnded) throw new Error('Cannot send response, the request has already been replied.');
 
 		response.statusCode = HttpCodes.OK;
+		if (response instanceof GatewayResponse) return response.send(data, files);
 
 		if (files?.length) {
 			const form = new FormData();
 
 			for (const [index, file] of files.entries()) {
-				let buf;
-				if (Buffer.isBuffer(file.data)) {
-					buf = file.data;
-				} else if (file.data instanceof ArrayBuffer) {
-					buf = Buffer.from(file.data);
-				} else {
-					buf = Buffer.from(String(file.data), 'utf8');
-				}
-
-				form.append(file.key ?? `files[${index}]`, new Blob([buf], { type: file.contentType }), file.name);
+				const part = typeof file.data === 'object' ? Uint8Array.from(file.data) : String(file.data);
+				form.append(file.key ?? `files[${index}]`, new Blob([part], { type: file.contentType }), file.name);
 			}
 
 			form.append('payload_json', new Blob([JSON.stringify(data)], { type: 'application/json' }));

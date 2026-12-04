@@ -2,10 +2,12 @@ import { REST, type RESTOptions } from '@discordjs/rest';
 import { container } from '@sapphire/pieces';
 import { isNullishOrEmpty } from '@sapphire/utilities';
 import { AsyncEventEmitter } from '@vladfrangu/async_event_emitter';
-import { InteractionType, type APIInteraction, type APIPrimaryEntryPointCommandInteraction } from 'discord-api-types/v10';
+import type { API, Client as GatewayClient } from '@discordjs/core';
+import { GatewayDispatchEvents, InteractionType, type APIInteraction, type APIPrimaryEntryPointCommandInteraction } from 'discord-api-types/v10';
 import { createServer, type IncomingMessage, type Server, type ServerOptions, type ServerResponse } from 'node:http';
 import type { ListenOptions as NetListenOptions } from 'node:net';
 import type { MappedClientEvents } from './ClientEvents.js';
+import { GatewayResponse, type InteractionResponse } from './api/GatewayResponse.js';
 import { HttpCodes } from './api/HttpCodes.js';
 import type { IIdParser } from './components/IIdParser.js';
 import { StringIdParser } from './components/StringIdParser.js';
@@ -26,25 +28,36 @@ export class Client extends AsyncEventEmitter<MappedClientEvents> {
 	public readonly id: string;
 	public readonly bodySizeLimit: number;
 	public readonly httpReplyOnError: boolean;
-	#discordPublicKey: string;
+	#discordPublicKey: string | null;
 
 	public constructor(options: ClientOptions = {}) {
 		super();
 		this.bodySizeLimit = options.bodySizeLimit ?? 1024 * 1024;
 		this.httpReplyOnError = options.httpReplyOnError ?? true;
+		this.#discordPublicKey = options.discordPublicKey ?? process.env.DISCORD_PUBLIC_KEY ?? null;
 
-		const discordPublicKey = options.discordPublicKey ?? process.env.DISCORD_PUBLIC_KEY;
-		if (!discordPublicKey) throw new Error('The discordPublicKey cannot be empty');
-		this.#discordPublicKey = discordPublicKey;
-
-		container.rest = new REST(options.restOptions);
 		const token = options.discordToken ?? process.env.DISCORD_TOKEN;
-		if (!token) throw new Error('The discordToken cannot be empty');
+		const id = options.clientId ?? process.env.DISCORD_CLIENT_ID ?? (token ? Buffer.from(token.split('.')[0], 'base64').toString() : null);
+		if (!id) throw new Error('The clientId cannot be empty when there is no discordToken to read it from');
+		this.id = id;
 
-		this.id = options.clientId ?? process.env.DISCORD_CLIENT_ID ?? Buffer.from(token.split('.')[0], 'base64').toString();
+		// The REST of a @discordjs/core client is used as it is; its token is only replaced when one is passed explicitly:
+		if (options.core) {
+			container.core = options.core;
+			container.rest = options.core.rest;
+			if (options.discordToken) container.rest.setToken(options.discordToken);
+		} else {
+			container.rest = new REST(options.restOptions);
+			if (token) container.rest.setToken(token);
+		}
+
+		if (options.core && isGatewayClient(options.core)) {
+			options.core.on(GatewayDispatchEvents.InteractionCreate, ({ data }) => {
+				this.handleGatewayInteraction(data).catch((error: unknown) => this.emit('error', error));
+			});
+		}
 
 		container.client = this;
-		container.rest.setToken(token);
 		container.idParser ??= new StringIdParser();
 		container.applicationCommandRegistry.setup({
 			clientId: this.id,
@@ -81,6 +94,7 @@ export class Client extends AsyncEventEmitter<MappedClientEvents> {
 	 * @param options The listen options.
 	 */
 	public async listen({ serverOptions, postPath, port, address, ...listenOptions }: ListenOptions) {
+		if (!this.#discordPublicKey) throw new Error('The discordPublicKey cannot be empty');
 		const key = await makeKey(this.#discordPublicKey);
 		const path = postPath ?? process.env.HTTP_POST_PATH ?? '/';
 
@@ -127,10 +141,25 @@ export class Client extends AsyncEventEmitter<MappedClientEvents> {
 		return this.handleHttpMessage(JSON.parse(body) as Exclude<APIInteraction, APIPrimaryEntryPointCommandInteraction>, response);
 	}
 
+	/**
+	 * Handles an interaction received from the gateway (`INTERACTION_CREATE`), sending its first response as
+	 * `POST /interactions/{id}/{token}/callback` through {@linkcode GatewayResponse}. Called for every interaction when
+	 * a gateway {@linkcode ClientOptions.core} client is passed; call it directly to feed interactions from elsewhere.
+	 *
+	 * @since 3.0.0
+	 * @param interaction The interaction payload.
+	 * @returns The response, ended once the handler finished.
+	 */
+	public async handleGatewayInteraction(interaction: APIInteraction): Promise<GatewayResponse> {
+		const response = new GatewayResponse(container.rest, interaction);
+		await this.handleHttpMessage(interaction as Exclude<APIInteraction, APIPrimaryEntryPointCommandInteraction>, response);
+		return response;
+	}
+
 	protected async handleHttpMessage(
 		interaction: Exclude<APIInteraction, APIPrimaryEntryPointCommandInteraction>,
-		response: ServerResponse
-	): Promise<ServerResponse> {
+		response: InteractionResponse
+	): Promise<InteractionResponse> {
 		if (interaction.type === InteractionType.Ping) {
 			response.statusCode = HttpCodes.OK;
 			return response.end(Payloads.Pong);
@@ -152,24 +181,46 @@ export class Client extends AsyncEventEmitter<MappedClientEvents> {
 	}
 }
 
+/**
+ * A `@discordjs/core` client: the gateway {@linkcode GatewayClient Client} from `@discordjs/core`, or the {@linkcode API}
+ * from `@discordjs/core/http-only` (or `@discordjs/core`).
+ *
+ * @since 3.0.0
+ */
+export type CoreClient = GatewayClient | API;
+
+function isGatewayClient(core: CoreClient): core is GatewayClient {
+	return 'gateway' in core && typeof (core as GatewayClient).on === 'function';
+}
+
 export interface ClientOptions {
 	/**
+	 * A `@discordjs/core` client to reuse. Its REST is used instead of building one (so no token is needed here), and
+	 * it is available as `container.core`. With a gateway client, the framework handles its `INTERACTION_CREATE`
+	 * events through {@linkcode Client.handleGatewayInteraction}.
+	 *
+	 * @since 3.0.0
+	 */
+	core?: CoreClient;
+
+	/**
 	 * The public key from Discord, available under "General Information" after opening an application from
-	 * [Discord's applications](https://discord.com/developers/applications).
+	 * [Discord's applications](https://discord.com/developers/applications). Required only by {@linkcode Client.listen}.
 	 *
 	 * @default process.env.DISCORD_PUBLIC_KEY
 	 */
 	discordPublicKey?: string;
 
 	/**
-	 * The Discord token used for authenticating requests outside of interaction responses.
+	 * The Discord token used for authenticating requests outside of interaction responses. Without one (and without
+	 * {@linkcode core}), only requests authorized by the interaction token work, and {@linkcode clientId} is required.
 	 *
 	 * @default process.env.DISCORD_TOKEN
 	 */
 	discordToken?: string;
 
 	/**
-	 * The options to be passed to the underlying REST library.
+	 * The options to be passed to the underlying REST library. Ignored when {@linkcode core} is passed.
 	 */
 	restOptions?: Partial<RESTOptions>;
 
@@ -247,6 +298,12 @@ declare module '@sapphire/pieces' {
 
 	export interface Container {
 		client: Client;
+		/**
+		 * The `@discordjs/core` client passed as {@linkcode ClientOptions.core}, if any.
+		 *
+		 * @since 3.0.0
+		 */
+		core?: CoreClient;
 		idParser: IIdParser;
 		rest: REST;
 		applicationCommandRegistry: ApplicationCommandRegistry;
