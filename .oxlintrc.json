@@ -1,0 +1,23 @@
+{
+	"$schema": "./node_modules/oxlint/configuration_schema.json",
+	"plugins": ["eslint", "typescript", "unicorn", "oxc", "import", "node", "vitest"],
+	"categories": {
+		"correctness": "error"
+	},
+	"env": {
+		"builtin": true,
+		"node": true,
+		"es2024": true
+	},
+	"ignorePatterns": ["**/dist/**", "**/coverage/**", "**/.turbo/**", ".yarn/**"],
+	"rules": {
+		"eslint/no-unused-vars": "off",
+		"typescript/no-duplicate-type-constituents": "off",
+		"typescript/no-redundant-type-constituents": "off",
+		"typescript/restrict-template-expressions": "off",
+		"vitest/expect-expect": "off",
+		"vitest/no-conditional-expect": "off",
+		"vitest/require-mock-type-parameters": "off",
+		"vitest/valid-expect": "off"
+	}
+}

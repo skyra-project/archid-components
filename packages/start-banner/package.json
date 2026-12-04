@@ -20,7 +20,7 @@
     "build": "tsup",
     "watch": "tsup --watch",
     "typecheck": "tsc -p tsconfig.eslint.json",
-    "lint": "eslint src --ext ts --fix -c ../../package.json",
+    "lint": "yarn run -T oxlint --type-aware --fix src",
     "prepack": "yarn build",
     "bump": "cliff-jumper",
     "check-update": "cliff-jumper --dry-run"

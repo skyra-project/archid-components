@@ -13,8 +13,6 @@ jobs:
     steps:
       - name: Checkout Project
         uses: actions/checkout@v6
-      - name: Add problem matchers
-        run: echo "::add-matcher::.github/problemMatchers/eslint.json"
       - name: Use Node.js v20
         uses: actions/setup-node@v6
         with:
@@ -23,8 +21,8 @@ jobs:
           registry-url: https://registry.yarnpkg.com/
       - name: Install Dependencies
         run: yarn --immutable
-      - name: Run ESLint
-        run: yarn lint --fix=false
+      - name: Run oxlint
+        run: yarn oxlint --type-aware --format=github packages
 
   Building:
     name: Build & Typecheck
