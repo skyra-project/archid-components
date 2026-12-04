@@ -12,7 +12,8 @@ import {
 	type RESTGetAPIGuildResult
 } from 'discord-api-types/v10';
 import type { ServerResponse } from 'node:http';
-import { Readable, pipeline } from 'node:stream';
+import { Readable } from 'node:stream';
+import { finished, pipeline } from 'node:stream/promises';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 import { HttpCodes } from '../../../../api/HttpCodes.js';
 import type { DiscordError } from '../../../utils/util-types.js';
@@ -246,6 +247,8 @@ export abstract class BaseInteraction<T extends BaseInteractionType = BaseIntera
 	protected _sendReply(data: NonNullObject, files?: RawFile[]) {
 		const response = this[Response];
 		if (response.writableEnded) throw new Error('Cannot send response, the request has already been replied.');
+		// A closed connection never emits `close` again, so waiting for it would never settle:
+		if (response.destroyed) return Promise.reject(new Error('Cannot send response, the connection was closed before the reply.'));
 
 		response.statusCode = HttpCodes.OK;
 
@@ -263,19 +266,12 @@ export abstract class BaseInteraction<T extends BaseInteractionType = BaseIntera
 			const encoded = new globalThis.Response(form);
 			response.setHeader('Content-Type', encoded.headers.get('Content-Type')!);
 
-			const readable = Readable.fromWeb(encoded.body! as WebReadableStream);
-			return new Promise<void>((resolve, reject) => {
-				response.on('close', resolve).on('error', reject);
-				pipeline(readable, response, (err) => {
-					if (err) return reject(err);
-				});
-			});
+			return pipeline(Readable.fromWeb(encoded.body! as WebReadableStream), response);
 		}
 
-		return new Promise<void>((resolve, reject) => {
-			response.on('close', resolve).on('error', reject);
-			response.end(JSON.stringify(data));
-		});
+		// Rejects with `ERR_STREAM_PREMATURE_CLOSE` if the connection closes before the body is sent:
+		response.end(JSON.stringify(data));
+		return finished(response);
 	}
 }
 
