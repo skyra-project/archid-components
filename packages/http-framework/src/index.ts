@@ -26,6 +26,7 @@ export * from './lib/structures/Command.js';
 export * from './lib/structures/CommandLoaderStrategy.js';
 export * from './lib/structures/CommandStore.js';
 export * from './lib/structures/CommandStoreRouter.js';
+export * from './lib/structures/GuardedHandler.js';
 export * from './lib/structures/InteractionHandler.js';
 export * from './lib/structures/InteractionHandlerStore.js';
 export * from './lib/structures/Listener.js';
