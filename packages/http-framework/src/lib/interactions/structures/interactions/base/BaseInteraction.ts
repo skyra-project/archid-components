@@ -1,6 +1,6 @@
 import type { RawFile } from '@discordjs/rest';
 import { container } from '@sapphire/pieces';
-import { Result, err } from '@sapphire/result';
+import { err, type AsyncResult } from '@sapphire/result';
 import { isNullish, isNullishOrEmpty, type NonNullObject } from '@sapphire/utilities';
 import {
 	Routes,
@@ -15,7 +15,7 @@ import type { ServerResponse } from 'node:http';
 import { Readable, pipeline } from 'node:stream';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 import { HttpCodes } from '../../../../api/HttpCodes.js';
-import type { DiscordResult } from '../../../utils/util-types.js';
+import type { DiscordError } from '../../../utils/util-types.js';
 import { resultFromDiscord } from '../../../utils/util.js';
 import { Data, Response } from '../../common/symbols.js';
 
@@ -228,8 +228,8 @@ export abstract class BaseInteraction<T extends BaseInteractionType = BaseIntera
 	 * @remarks **This requires REST to have a token.**
 	 * @seealso {@link channel}.
 	 */
-	public async fetchChannel(): Promise<Result.Err<Error> | DiscordResult<APIChannel>> {
-		if (isNullishOrEmpty(this.channel)) return err(new Error('The interaction was not sent from a channel'));
+	public fetchChannel(): AsyncResult<APIChannel, Error | DiscordError> {
+		if (isNullishOrEmpty(this.channel)) return err(new Error('The interaction was not sent from a channel')).toAsync();
 		return resultFromDiscord(container.rest.get(Routes.channel(this.channel.id)) as Promise<RESTGetAPIChannelResult>);
 	}
 
@@ -238,8 +238,8 @@ export abstract class BaseInteraction<T extends BaseInteractionType = BaseIntera
 	 * @returns The fetched channel.
 	 * @remarks **This requires REST to have a token.**
 	 */
-	public async fetchGuild(): Promise<Result.Err<Error> | DiscordResult<APIGuild>> {
-		if (isNullishOrEmpty(this.guildId)) return err(new Error('The interaction was not sent from a guild'));
+	public fetchGuild(): AsyncResult<APIGuild, Error | DiscordError> {
+		if (isNullishOrEmpty(this.guildId)) return err(new Error('The interaction was not sent from a guild')).toAsync();
 		return resultFromDiscord(container.rest.get(Routes.guild(this.guildId)) as Promise<RESTGetAPIGuildResult>);
 	}
 
