@@ -1,7 +1,7 @@
 import type { Client as GatewayClient } from '@discordjs/core';
 import type { REST } from '@discordjs/rest';
 import { GatewayDispatchEvents, InteractionResponseType, MessageFlags, Routes } from 'discord-api-types/v10';
-import { Client, Command, InteractionHandler, RegisterCommand, container } from '../src/index.js';
+import { Client, Command, GatewayResponse, InteractionHandler, RegisterCommand, container } from '../src/index.js';
 import { ChatInputApplicationCommandInteractionData, MessageComponentButtonInteractionData } from './shared.js';
 
 function makeRest() {
@@ -48,6 +48,17 @@ describe('Client', () => {
 			expect(container.rest).toBe(typed);
 			expect(container.core).toBe(core);
 			expect(on).toHaveBeenCalledExactlyOnceWith(GatewayDispatchEvents.InteractionCreate, expect.any(Function));
+		});
+
+		test('GIVEN INTERACTION_CREATE THEN the listener returns the pending reply, so core can wait for it', async () => {
+			const { typed } = makeRest();
+			const { core, on } = makeGatewayCore(typed);
+			new Client({ clientId: '1', core });
+
+			const listener = on.mock.calls[0][1] as (event: { data: unknown }) => unknown;
+			const pending = listener({ data: { type: 1, id: '1', token: 'token' } });
+			expect(pending).toBeInstanceOf(Promise);
+			await expect(pending).resolves.toBeInstanceOf(GatewayResponse);
 		});
 
 		test('GIVEN an http-only core API THEN reuses its REST without subscribing', () => {
