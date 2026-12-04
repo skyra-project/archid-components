@@ -1,4 +1,4 @@
-import { EmbedBuilder, time, TimestampStyles } from '@discordjs/builders';
+import { EmbedBuilder, SlashCommandBuilder, time, TimestampStyles } from '@discordjs/builders';
 import { Command, container, RegisterCommand } from '@skyra/http-framework';
 import { applyLocalizedBuilder, getSupportedUserLanguageT, type TFunction } from '@skyra/http-framework-i18n';
 import {
@@ -13,7 +13,7 @@ import { cpus, uptime, type CpuInfo } from 'node:os';
 import { LanguageKeys } from '../lib/i18n/LanguageKeys.js';
 import { getInvite, getRepository } from '../lib/information.js';
 
-@RegisterCommand((builder) => applyLocalizedBuilder(builder, 'commands/shared:info'))
+@RegisterCommand(() => applyLocalizedBuilder(new SlashCommandBuilder(), 'commands/shared:info'))
 export class SharedCommand extends Command {
 	public override chatInputRun(interaction: Command.ChatInputInteraction) {
 		const t = getSupportedUserLanguageT(interaction);
