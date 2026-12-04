@@ -16,3 +16,26 @@ First of all, you should make sure to define the following environment variables
 -   `TWITCH_EVENT_SUB_SECRET`: A unique secret key that is sent to the EventSub system and returned by Twitch then used to validate whether a request is from Twitch or not.
 
 After this, you can use the functions exported from this package to interact with the Twitch API.
+
+### EventSub webhooks
+
+`verifyEventSubMessage` checks an EventSub request the way Twitch requires: the headers are present, the timestamp is no older than 10 minutes, and the signature matches the raw body (compared in constant time). It then returns the parsed message, or the reason it was rejected:
+
+```typescript
+import { TwitchEventSubMessageType, verifyEventSubMessage } from '@skyra/twitch-helpers';
+
+const result = verifyEventSubMessage(request.headers, await request.readBodyText());
+if (result.isErr()) return response.forbidden(result.unwrapErr().message);
+
+const message = result.unwrap();
+switch (message.type) {
+	case TwitchEventSubMessageType.WebhookCallbackVerification:
+		return response.text(message.challenge);
+	case TwitchEventSubMessageType.Revocation:
+		// message.subscription.status says why Twitch revoked it:
+		return response.noContent();
+	case TwitchEventSubMessageType.Notification:
+		// Discard messages whose message.id was already handled, then handle message.event.
+		return response.noContent();
+}
+```

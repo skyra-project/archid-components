@@ -16,9 +16,9 @@
 	},
 	"sideEffects": false,
 	"scripts": {
-		"test": "yarn run -T oxlint --type-aware src",
-		"build": "tsup",
-		"watch": "tsup --watch",
+		"test": "vitest run",
+		"build": "tsdown",
+		"watch": "tsdown --watch",
 		"typecheck": "tsc -p tsconfig.eslint.json",
 		"lint": "yarn run -T oxlint --type-aware --fix src",
 		"prepack": "yarn build",
@@ -34,7 +34,7 @@
 		"dist/"
 	],
 	"engines": {
-		"node": ">=18"
+		"node": ">=24"
 	},
 	"keywords": [
 		"discord",
@@ -52,14 +52,16 @@
 		"access": "public"
 	},
 	"dependencies": {
-		"@sapphire/result": "^2.8.0",
+		"@sapphire/result": "^3.0.0",
 		"@skyra/env-utilities": "workspace:^",
 		"@skyra/safe-fetch": "workspace:^"
 	},
 	"devDependencies": {
-		"@favware/cliff-jumper": "^6.0.0",
-		"esbuild-plugin-version-injector": "^1.2.1",
-		"tsup": "^8.5.0",
-		"typescript": "~5.8.3"
+		"@favware/cliff-jumper": "^6.1.0",
+		"@vitest/coverage-v8": "^5.1.2",
+		"tsdown": "^0.23.8",
+		"typescript": "~7.0.2",
+		"vite": "^8.4.1",
+		"vitest": "^5.1.2"
 	}
 }

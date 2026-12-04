@@ -4,6 +4,7 @@ import { createHmac, type BinaryLike } from 'node:crypto';
 import { URL } from 'node:url';
 import { BaseUrlHelix } from './constants.js';
 import { TwitchEventSubTypes } from './enums.js';
+import { isSignatureEqual } from './signature.js';
 import type {
 	TwitchEventSubResult,
 	TwitchFetchUsersParameters,
@@ -81,42 +82,39 @@ export async function fetchUserFollowage(followerId: string, streamerId: string)
 }
 
 /**
- * This method can be used to verify the Twitch signature when receiving an event sub request.
- * @param algorithm The algorithm to use
- * @param signature The signature to verify
- * @param data The data to verify
- * @returns Whether or not the signature is valid
+ * Verifies the HMAC signature of an EventSub request, comparing it in constant time.
+ *
+ * @remarks Prefer {@link verifyEventSubMessage}, which also checks the headers, rejects messages older than 10
+ * minutes, and parses the body. This function only checks the signature.
+ * @param algorithm The algorithm, the part of `Twitch-Eventsub-Message-Signature` before `=` (always `sha256`).
+ * @param signature The hex signature, the part of `Twitch-Eventsub-Message-Signature` after `=`.
+ * @param data The message id, the timestamp and the raw body, concatenated.
+ * @returns Whether the signature is valid; `false` for an unknown algorithm or a signature that is not hex or has the
+ * wrong length.
  *
  * @example
  * ```typescript
- * // Grab the headers that we need to use for verification
- * const twitchEventSubMessageSignature = request.headers['twitch-eventsub-message-signature'];
- * const twitchEventSubMessageId = request.headers['twitch-eventsub-message-id'];
- * const twitchEventSubMessageTimestamp = request.headers['twitch-eventsub-message-timestamp'];
+ * const id = request.headers['twitch-eventsub-message-id'];
+ * const timestamp = request.headers['twitch-eventsub-message-timestamp'];
+ * const [algorithm, signature] = request.headers['twitch-eventsub-message-signature'].split('=', 2);
  *
- * // If there is no body then tell Twitch they are sending malformed data
- * if (!isObject(request.body)) return response.badRequest('Malformed data received');
- *
- * // If any of the headers is missing tell Twitch they are sending invalid data
- * if (!twitchEventSubMessageSignature || !twitchEventSubMessageId || !twitchEventSubMessageTimestamp) {
- *  return response.badRequest('Missing required Twitch Eventsub headers');
- * }
- *
- * // Construct the verification signature
- * const twitchEventSubMessage = twitchEventSubMessageId + twitchEventSubMessageTimestamp + JSON.stringify(request.body);
- *
- * // Split the algorithm from the signature
- * const [algorithm, signature] = twitchEventSubMessageSignature.toString().split('=', 2);
- *
- * // Verify the signature
- * if (!twitch.checkSignature(algorithm, signature, twitchEventSubMessage)) {
- * 	return response.forbidden('Invalid Hub signature');
+ * // Sign the body exactly as received; `JSON.stringify` of the parsed body may not match:
+ * if (!checkSignature(algorithm, signature, id + timestamp + (await request.readBodyText()))) {
+ * 	return response.forbidden('Invalid signature');
  * }
  * ```
  */
 export function checkSignature(algorithm: string, signature: string, data: BinaryLike) {
-	const hash = createHmac(algorithm, getRequiredEventSubSecret()).update(data).digest('hex');
-	return hash === signature;
+	const secret = getRequiredEventSubSecret();
+
+	let digest: Buffer;
+	try {
+		digest = createHmac(algorithm, secret).update(data).digest();
+	} catch {
+		return false;
+	}
+
+	return isSignatureEqual(digest, signature);
 }
 
 /**
