@@ -1,4 +1,4 @@
-import { Result, err } from '@sapphire/result';
+import { Result, err, type AsyncResult } from '@sapphire/result';
 import { Text, isAbortError, safeTimedFetch, type FetchError } from '@skyra/safe-fetch';
 import { BaseUrl, getWeatherRequestHeaders } from './constants';
 import { Identifiers, WeatherCode } from './enums';
@@ -71,21 +71,19 @@ export function getWeatherName(code: WeatherCode): WeatherName {
  * Retrieves weather data for a given query and language.
  * @param query - The query string for the weather data.
  * @param lang - The language code for the weather data.
- * @returns A promise that resolves to a Result object containing either the weather data or an error identifier.
+ * @returns An {@link AsyncResult} containing either the weather data or an error identifier.
  */
-export async function getWeatherData(query: string, lang: string): Promise<Result<Weather, Identifiers>> {
+export function getWeatherData(query: string, lang: string): AsyncResult<Weather, Identifiers> {
 	const url = new URL(`${BaseUrl}~${encodeURIComponent(query)}`);
 	url.searchParams.append('format', 'j1');
 	url.searchParams.append('lang', lang);
 
-	const result = await Text(safeTimedFetch(url, 2000, { headers: getWeatherRequestHeaders() }));
-	return result.match({
-		ok: (value) => getDataOk(value),
-		err: (error) => getDataErr(error)
-	});
+	return Text(safeTimedFetch(url, 2000, { headers: getWeatherRequestHeaders() }))
+		.mapErr(getDataErr)
+		.andThen(getDataOk);
 }
 
-function getDataOk(value: string) {
+function getDataOk(value: string): Result<Weather, Identifiers> {
 	// JSON object:
 	if (value.startsWith('{')) {
 		return Result.from(() => JSON.parse(value) as Weather).mapErr(() => Identifiers.InvalidJsonBody);
@@ -100,12 +98,12 @@ function getDataOk(value: string) {
 	return err(Identifiers.UnknownError);
 }
 
-function getDataErr(error: FetchError) {
-	if (isAbortError(error)) return err(Identifiers.AbortError);
-	if (error.code === 403) return err(Identifiers.BlockedLocation);
-	if (error.code === 429) return err(Identifiers.RateLimited);
-	if (error.code === 500) return err(Identifiers.RemoteServerError);
-	if (error.code === 503) return err(Identifiers.ServiceUnavailable);
+function getDataErr(error: FetchError): Identifiers {
+	if (isAbortError(error)) return Identifiers.AbortError;
+	if (error.code === 403) return Identifiers.BlockedLocation;
+	if (error.code === 429) return Identifiers.RateLimited;
+	if (error.code === 500) return Identifiers.RemoteServerError;
+	if (error.code === 503) return Identifiers.ServiceUnavailable;
 
-	return err(Identifiers.UnknownError);
+	return Identifiers.UnknownError;
 }
