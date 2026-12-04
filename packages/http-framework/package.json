@@ -26,6 +26,7 @@
 		"check-update": "cliff-jumper --dry-run"
 	},
 	"dependencies": {
+		"@discordjs/builders": "^1.15.0",
 		"@discordjs/collection": "^2.1.1",
 		"@discordjs/rest": "^2.6.3",
 		"@discordjs/util": "^1.2.0",
@@ -44,7 +45,6 @@
 		}
 	},
 	"devDependencies": {
-		"@discordjs/builders": "^1.15.0",
 		"@discordjs/core": "^2.7.0",
 		"@favware/cliff-jumper": "^6.1.0",
 		"@vitest/coverage-v8": "^5.1.2",

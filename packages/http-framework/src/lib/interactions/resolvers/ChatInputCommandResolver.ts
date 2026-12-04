@@ -1,5 +1,6 @@
-import type { JSONEncodable } from '@discordjs/util';
-import { isNullish } from '@sapphire/utilities';
+import { SlashCommandBuilder, SlashCommandSubcommandBuilder, SlashCommandSubcommandGroupBuilder } from '@discordjs/builders';
+import { isJSONEncodable, type JSONEncodable } from '@discordjs/util';
+import { isFunction, isNullish } from '@sapphire/utilities';
 import {
 	ApplicationCommandOptionType,
 	ApplicationCommandType,
@@ -8,8 +9,8 @@ import {
 	type APIApplicationCommandSubcommandOption,
 	type RESTPostAPIChatInputApplicationCommandsJSONBody
 } from 'discord-api-types/v10';
+import type { Void } from '../../utils/internals.js';
 import { getLinkedMethod, linkMethod } from '../shared/link.js';
-import { resolveData } from '../shared/resolve.js';
 
 /**
  * The command resolver for chat input commands.
@@ -164,7 +165,12 @@ export class ChatInputCommandResolver implements JSONEncodable<ChatInputCommandR
 			throw new Error('Could not normalize command data');
 		}
 
-		return { type: ApplicationCommandType.ChatInput, ...resolveData(data) };
+		if (isFunction(data)) {
+			const builder = new SlashCommandBuilder();
+			data = data(builder) ?? builder;
+		}
+
+		return { type: ApplicationCommandType.ChatInput, ...(isJSONEncodable(data) ? data.toJSON() : data) };
 	}
 
 	/**
@@ -174,7 +180,12 @@ export class ChatInputCommandResolver implements JSONEncodable<ChatInputCommandR
 	 * @returns The normalized subcommand group.
 	 */
 	#normalizeSubcommandGroup(data: ChatInputCommandResolver.SubcommandGroupData): ChatInputCommandResolver.ResolvedSubcommandGroup {
-		return { type: ApplicationCommandOptionType.SubcommandGroup, ...resolveData(data) };
+		if (isFunction(data)) {
+			const builder = new SlashCommandSubcommandGroupBuilder();
+			data = data(builder) ?? builder;
+		}
+
+		return { type: ApplicationCommandOptionType.SubcommandGroup, ...(isJSONEncodable(data) ? data.toJSON() : data) };
 	}
 
 	/**
@@ -184,7 +195,12 @@ export class ChatInputCommandResolver implements JSONEncodable<ChatInputCommandR
 	 * @returns The resolved subcommand.
 	 */
 	#normalizeSubcommand(data: ChatInputCommandResolver.SubcommandData): ChatInputCommandResolver.ResolvedSubcommand {
-		return { type: ApplicationCommandOptionType.Subcommand, ...resolveData(data) };
+		if (isFunction(data)) {
+			const builder = new SlashCommandSubcommandBuilder();
+			data = data(builder) ?? builder;
+		}
+
+		return { type: ApplicationCommandOptionType.Subcommand, ...(isJSONEncodable(data) ? data.toJSON() : data) };
 	}
 
 	/**
@@ -248,17 +264,17 @@ export namespace ChatInputCommandResolver {
 	export type CommandDataResolvable = Omit<ResolvedCommand, 'type'> | JSONEncodable<ResolvedCommand>;
 	export type CommandData =
 		| CommandDataResolvable //
-		| (() => CommandDataResolvable);
+		| ((builder: SlashCommandBuilder) => CommandDataResolvable | Void);
 
 	export type SubcommandGroupDataResolvable = Omit<ResolvedSubcommandGroup, 'type'> | JSONEncodable<ResolvedSubcommandGroup>;
 	export type SubcommandGroupData =
 		| SubcommandGroupDataResolvable //
-		| (() => SubcommandGroupDataResolvable);
+		| ((builder: SlashCommandSubcommandGroupBuilder) => SubcommandGroupDataResolvable | Void);
 
 	export type SubcommandDataResolvable = Omit<ResolvedSubcommand, 'type'> | JSONEncodable<ResolvedSubcommand>;
 	export type SubcommandData =
 		| SubcommandDataResolvable //
-		| (() => SubcommandDataResolvable);
+		| ((builder: SlashCommandSubcommandBuilder) => SubcommandDataResolvable | Void);
 
 	export type ResolvedCommand = RESTPostAPIChatInputApplicationCommandsJSONBody;
 	export type ResolvedSubcommandGroup = APIApplicationCommandSubcommandGroupOption;

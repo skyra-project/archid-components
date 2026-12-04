@@ -1,10 +1,9 @@
-import type { JSONEncodable } from '@discordjs/util';
-import { isNullish } from '@sapphire/utilities';
-import type { ApplicationCommandType, RESTPostAPIContextMenuApplicationCommandsJSONBody } from 'discord-api-types/v10';
+import { ContextMenuCommandBuilder, type ContextMenuCommandType } from '@discordjs/builders';
+import { isJSONEncodable, type JSONEncodable } from '@discordjs/util';
+import { isFunction, isNullish } from '@sapphire/utilities';
+import type { RESTPostAPIContextMenuApplicationCommandsJSONBody } from 'discord-api-types/v10';
+import type { Void } from '../../utils/internals.js';
 import { linkMethod } from '../shared/link.js';
-import { resolveData } from '../shared/resolve.js';
-
-export type ContextMenuCommandType = ApplicationCommandType.Message | ApplicationCommandType.User;
 
 /**
  * The command resolver for context menu commands.
@@ -67,7 +66,12 @@ export class ContextMenuCommandResolver implements JSONEncodable<ContextMenuComm
 		data: ContextMenuCommandResolver.CommandData,
 		type: ContextMenuCommandType
 	): RESTPostAPIContextMenuApplicationCommandsJSONBody {
-		return { type, ...resolveData(data) };
+		if (isFunction(data)) {
+			const builder = new ContextMenuCommandBuilder().setType(type);
+			data = data(builder) ?? builder;
+		}
+
+		return { type, ...(isJSONEncodable(data) ? data.toJSON() : data) };
 	}
 }
 
@@ -77,7 +81,7 @@ export namespace ContextMenuCommandResolver {
 		| JSONEncodable<RESTPostAPIContextMenuApplicationCommandsJSONBody>;
 	export type CommandData =
 		| CommandDataResolvable //
-		| (() => CommandDataResolvable);
+		| ((builder: ContextMenuCommandBuilder) => CommandDataResolvable | Void);
 
 	export type ResolvedCommand = RESTPostAPIContextMenuApplicationCommandsJSONBody;
 }

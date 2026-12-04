@@ -1,13 +1,13 @@
 # `@skyra/http-framework`
 
-A powerful framework for building your Discord bots over HTTP or the gateway, powered by [`node:http`], [`@discordjs/rest`], and [`@sapphire/pieces`].
+A powerful HTTP framework for building your Discord bots, powered by [`node:http`], [`@discordjs/rest`], and [`@sapphire/pieces`].
 
 ## Features
 
--   Support for reloading and unloading commands
--   Support for attachment responses
--   Seamless integration with low-level libraries
--   Thin wrapper on top of raw data for maximum performance
+- Support for reloading and unloading commands
+- Support for attachment responses
+- Seamless integration with low-level libraries
+- Thin wrapper on top of raw data for maximum performance
 
 ## Usage
 
@@ -15,12 +15,16 @@ This library can handle both HTTP interactions and registering commands both glo
 
 ### Command
 
-The Command is a piece that runs for all chat input and context menu interactions, including auto-complete (since this one is sort of part of the former). Registering the commands happens with decorators, which take the [`discord-api-types`] JSON, an object with `toJSON()` (such as a builder), or a function without parameters returning either, called when the command loads:
+The Command is a piece that runs for all chat input and context menu interactions, including auto-complete (since this one is sort of part of the former). Registering the commands happens with decorators:
 
 ```typescript
 import { Command, RegisterCommand } from '@skyra/http-framework';
 
-@RegisterCommand({ name: 'ping', description: 'Runs a network connection test with me' })
+@RegisterCommand((builder) =>
+	builder //
+		.setName('ping')
+		.setDescription('Runs a network connection test with me')
+)
 export class UserCommand extends Command {
 	public override chatInputRun(interaction: Command.ChatInputInteraction) {
 		return interaction.sendMessage({ content: 'Pong!' });
@@ -32,18 +36,21 @@ You can also register subcommands via decorators:
 
 ```typescript
 import { Command, RegisterCommand, RegisterSubcommand } from '@skyra/http-framework';
-import { ApplicationCommandOptionType, type APIApplicationCommandSubcommandOption } from 'discord-api-types/v10';
 
-@RegisterCommand({ name: 'math', description: 'Does some maths.' })
+@RegisterCommand((builder) =>
+	builder //
+		.setName('math')
+		.setDescription('Does some maths.')
+)
 export class UserCommand extends Command {
-	@RegisterSubcommand(buildSubcommand('add', 'Adds the first number to the second number'))
+	@RegisterSubcommand(buildSubcommandBuilders('add', 'Adds the first number to the second number'))
 	public add(interaction: Command.ChatInputInteraction, { first, second }: Args) {
 		return interaction.sendMessage({
 			content: `The result is: ${first + second}`
 		});
 	}
 
-	@RegisterSubcommand(buildSubcommand('subtract', 'Subtracts the second number from the first number'))
+	@RegisterSubcommand(buildSubcommandBuilders('subtract', 'Subtracts the second number from the first number'))
 	public subtract(interaction: Command.ChatInputInteraction, { first, second }: Args) {
 		return interaction.sendMessage({
 			content: `The result is: ${first - second}`
@@ -51,15 +58,22 @@ export class UserCommand extends Command {
 	}
 }
 
-function buildSubcommand(name: string, description: string): Omit<APIApplicationCommandSubcommandOption, 'type'> {
-	return {
-		name,
-		description,
-		options: [
-			{ type: ApplicationCommandOptionType.Number, name: 'first', description: 'The first number.', required: true },
-			{ type: ApplicationCommandOptionType.Number, name: 'second', description: 'The second number.', required: true }
-		]
-	};
+function buildSubcommandBuilders(name: string, description: string) {
+	return new SlashCommandSubcommandBuilder() //
+		.setName(name)
+		.setDescription(description)
+		.addNumberOption((builder) =>
+			builder //
+				.setName('first')
+				.setDescription('The first number.')
+				.setRequired(true)
+		)
+		.addNumberOption((builder) =>
+			builder //
+				.setName('second')
+				.setDescription('The second number.')
+				.setRequired(true)
+		);
 }
 
 interface Args {
@@ -86,20 +100,6 @@ await client.load();
 // Start up the HTTP server;
 await client.listen({ port: 3000 });
 ```
-
-To receive interactions from the gateway instead, pass a [`@discordjs/core`] client: the framework reuses its REST (no token is needed here), handles its `INTERACTION_CREATE` events, and sends each first response as `POST /interactions/{id}/{token}/callback`. The client is available as `container.core`, so a `Listener` can use `emitter: 'core'`.
-
-```typescript
-import { Client as CoreClient } from '@discordjs/core';
-import { Client } from '@skyra/http-framework';
-
-const core = new CoreClient({ rest, gateway });
-const client = new Client({ core, clientId: process.env.DISCORD_CLIENT_ID });
-await client.load();
-await gateway.connect();
-```
-
-`@discordjs/core/http-only`'s `API` can be passed the same way, to share its REST with an HTTP bot.
 
 ### ApplicationCommandRegistry
 
@@ -144,5 +144,3 @@ await applicationCommandRegistry.pushGuildRestrictedCommands();
 [`node:http`]: https://nodejs.org/api/http.html
 [`@discordjs/rest`]: https://www.npmjs.com/package/@discordjs/rest
 [`@sapphire/pieces`]: https://www.npmjs.com/package/@sapphire/pieces
-[`@discordjs/core`]: https://www.npmjs.com/package/@discordjs/core
-[`discord-api-types`]: https://www.npmjs.com/package/discord-api-types
