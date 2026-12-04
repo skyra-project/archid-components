@@ -19,7 +19,7 @@ describe('RegisterCommand', () => {
 
 	describe('lazy', () => {
 		test('GIVEN a callback THEN calls the callback on construction', () => {
-			const cb = vi.fn((builder: SlashCommandBuilder) => builder.setName('ping').setDescription('Runs a network connection test with me'));
+			const cb = vi.fn(() => new SlashCommandBuilder().setName('ping').setDescription('Runs a network connection test with me'));
 
 			@RegisterCommand(cb)
 			class UserCommand extends Command {
@@ -32,8 +32,25 @@ describe('RegisterCommand', () => {
 
 			const command = makeCommand(UserCommand);
 			expect(cb).toHaveBeenCalledTimes(1);
-			expect(cb).toHaveBeenCalledWith(expect.any(SlashCommandBuilder));
+			expect(cb).toHaveBeenCalledWith();
 			expect(command.registry).not.toBeNull();
+		});
+
+		test('GIVEN a 2.x builder callback THEN throws on construction', () => {
+			const callback = (builder: SlashCommandBuilder) => builder.setName('ping').setDescription('Runs a network connection test with me');
+
+			@RegisterCommand(callback as never)
+			class UserCommand extends Command {
+				public override chatInputRun(interaction: Command.ChatInputInteraction) {
+					return interaction.reply({ content: 'Pong!' });
+				}
+			}
+
+			expect(() => makeCommand(UserCommand)).toThrowError(
+				new TypeError(
+					'Builder callbacks are not supported since @skyra/http-framework v3: pass the JSON data, an object with toJSON(), or a function without parameters returning either'
+				)
+			);
 		});
 	});
 
@@ -68,19 +85,14 @@ describe('RegisterCommand', () => {
 				new SlashCommandBuilder().setName('ping').setDescription('Runs a network connection test with me')
 			],
 			[
-				'SlashCommandBuilder callback',
-				(builder: SlashCommandBuilder) => builder.setName('ping').setDescription('Runs a network connection test with me')
+				'thunk returning a SlashCommandBuilder',
+				() => new SlashCommandBuilder().setName('ping').setDescription('Runs a network connection test with me')
 			],
 			[
-				'JSON-returning SlashCommandBuilder callback',
-				(builder: SlashCommandBuilder) => builder.setName('ping').setDescription('Runs a network connection test with me').toJSON()
+				'thunk returning JSON',
+				() => new SlashCommandBuilder().setName('ping').setDescription('Runs a network connection test with me').toJSON()
 			],
-			[
-				'non-returning SlashCommandBuilder callback',
-				(builder: SlashCommandBuilder) => {
-					builder.setName('ping').setDescription('Runs a network connection test with me');
-				}
-			]
+			['plain JSON', { name: 'ping', description: 'Runs a network connection test with me', options: [] }]
 		])('GIVEN %s THEN returns expected body', (_, resolvable) => {
 			@RegisterCommand(resolvable)
 			class UserCommand extends Command {
@@ -103,8 +115,8 @@ describe('RegisterCommand', () => {
 
 	describe('with options', () => {
 		test('GIVEN all option types THEN returns expected body', () => {
-			@RegisterCommand((builder) =>
-				builder //
+			@RegisterCommand(() =>
+				new SlashCommandBuilder() //
 					.setName('test')
 					.setDescription('Tests all options')
 					.addBooleanOption((option) => option.setName('boolean').setDescription('A boolean'))
@@ -183,8 +195,8 @@ describe('RegisterCommand', () => {
 		});
 
 		test('GIVEN option with autocomplete THEN returns expected body', () => {
-			@RegisterCommand((builder) =>
-				builder //
+			@RegisterCommand(() =>
+				new SlashCommandBuilder() //
 					.setName('tag')
 					.setDescription('Send a tag by name or by alias')
 					.addStringOption((option) =>
@@ -221,8 +233,8 @@ describe('RegisterCommand', () => {
 		});
 
 		test('GIVEN required string option THEN returns expected body', () => {
-			@RegisterCommand((builder) =>
-				builder //
+			@RegisterCommand(() =>
+				new SlashCommandBuilder() //
 					.setName('tag')
 					.setDescription('Send a tag by name or by alias')
 					.addStringOption((option) =>
@@ -257,8 +269,8 @@ describe('RegisterCommand', () => {
 		});
 
 		test('GIVEN string, integer and number choices THEN returns expected body', () => {
-			@RegisterCommand((builder) =>
-				builder //
+			@RegisterCommand(() =>
+				new SlashCommandBuilder() //
 					.setName('random')
 					.setDescription('Does something')
 					.addStringOption((option) =>
@@ -333,7 +345,9 @@ describe('RegisterCommand', () => {
 		test('GIVEN command with a single subcommand THEN returns expected body', () => {
 			@RegisterCommand({ name: 'ping', description: 'Runs a network connection test with me' })
 			class UserCommand extends Command {
-				@RegisterSubcommand((builder) => builder.setName('latency').setDescription('Runs a network latency test with me'))
+				@RegisterSubcommand(() =>
+					new SlashCommandSubcommandBuilder().setName('latency').setDescription('Runs a network latency test with me')
+				)
 				public latency(interaction: Command.ChatInputInteraction) {
 					return interaction.reply({ content: 'Pong!' });
 				}
@@ -360,12 +374,16 @@ describe('RegisterCommand', () => {
 		test('GIVEN command with multiple subcommands THEN returns expected body', () => {
 			@RegisterCommand({ name: 'ping', description: 'Runs a network connection test with me' })
 			class UserCommand extends Command {
-				@RegisterSubcommand((builder) => builder.setName('latency').setDescription('Runs a network latency test with me'))
+				@RegisterSubcommand(() =>
+					new SlashCommandSubcommandBuilder().setName('latency').setDescription('Runs a network latency test with me')
+				)
 				public latency(interaction: Command.ChatInputInteraction) {
 					return interaction.reply({ content: 'Pong!' });
 				}
 
-				@RegisterSubcommand((builder) => builder.setName('dashboard').setDescription('Runs a network latency test with my dashboard'))
+				@RegisterSubcommand(() =>
+					new SlashCommandSubcommandBuilder().setName('dashboard').setDescription('Runs a network latency test with my dashboard')
+				)
 				public dashboard(interaction: Command.ChatInputInteraction) {
 					return interaction.reply({ content: 'Pong!' });
 				}
@@ -397,7 +415,9 @@ describe('RegisterCommand', () => {
 
 		test('GIVEN subcommands without command THEN throws error', () => {
 			class UserCommand extends Command {
-				@RegisterSubcommand((builder) => builder.setName('latency').setDescription('Runs a network latency test with me'))
+				@RegisterSubcommand(() =>
+					new SlashCommandSubcommandBuilder().setName('latency').setDescription('Runs a network latency test with me')
+				)
 				public latency(interaction: Command.ChatInputInteraction) {
 					return interaction.reply({ content: 'Pong!' });
 				}
@@ -416,21 +436,16 @@ describe('RegisterCommand', () => {
 				new SlashCommandSubcommandBuilder().setName('ping').setDescription('Runs a network connection test with me').toJSON()
 			],
 			[
-				'SlashCommandBuilder callback',
-				(builder: SlashCommandSubcommandBuilder) => builder.setName('ping').setDescription('Runs a network connection test with me')
+				'thunk returning a SlashCommandBuilder',
+				() => new SlashCommandSubcommandBuilder().setName('ping').setDescription('Runs a network connection test with me')
 			],
 			[
-				'JSON-returning SlashCommandBuilder callback',
-				(builder: SlashCommandSubcommandBuilder) => builder.setName('ping').setDescription('Runs a network connection test with me').toJSON()
+				'thunk returning JSON',
+				() => new SlashCommandSubcommandBuilder().setName('ping').setDescription('Runs a network connection test with me').toJSON()
 			],
-			[
-				'non-returning SlashCommandBuilder callback',
-				(builder: SlashCommandSubcommandBuilder) => {
-					builder.setName('ping').setDescription('Runs a network connection test with me');
-				}
-			]
+			['plain JSON', { name: 'ping', description: 'Runs a network connection test with me', options: [] }]
 		])('GIVEN command with %s THEN returns expected body', (_, resolvable) => {
-			@RegisterCommand((builder) => builder.setName('ping').setDescription('Runs a network connection test with me'))
+			@RegisterCommand(() => new SlashCommandBuilder().setName('ping').setDescription('Runs a network connection test with me'))
 			class UserCommand extends Command {
 				@RegisterSubcommand(resolvable)
 				public override chatInputRun(interaction: Command.ChatInputInteraction) {
@@ -459,8 +474,8 @@ describe('RegisterCommand', () => {
 
 	describe('with subcommand groups', () => {
 		test('GIVEN command with single subcommand group and single subcommand THEN returns expected body', () => {
-			@RegisterCommand((builder) =>
-				builder
+			@RegisterCommand(() =>
+				new SlashCommandBuilder()
 					.setName('ping')
 					.setDescription('Runs a network connection test with me')
 					.addSubcommandGroup((group) => group.setName('network').setDescription('Network tests'))
@@ -498,8 +513,8 @@ describe('RegisterCommand', () => {
 		});
 
 		test('GIVEN command with single subcommand group and multiple subcommands THEN returns expected body', () => {
-			@RegisterCommand((builder) =>
-				builder
+			@RegisterCommand(() =>
+				new SlashCommandBuilder()
 					.setName('ping')
 					.setDescription('Runs a network connection test with me')
 					.addSubcommandGroup((group) => group.setName('network').setDescription('Network tests'))
@@ -548,7 +563,7 @@ describe('RegisterCommand', () => {
 		});
 
 		test('GIVEN command with inexistent subcommand parent THEN throws a validation error', () => {
-			@RegisterCommand((builder) => builder.setName('ping').setDescription('Runs a network connection test with me'))
+			@RegisterCommand(() => new SlashCommandBuilder().setName('ping').setDescription('Runs a network connection test with me'))
 			class UserCommand extends Command {
 				@RegisterSubcommand(buildSubcommand('latency', 'Runs a network latency test with me'), 'network')
 				public networkLatency(interaction: Command.ChatInputInteraction) {
@@ -560,8 +575,8 @@ describe('RegisterCommand', () => {
 		});
 
 		test('GIVEN command with invalid subcommand parent type THEN throws a validation error', () => {
-			@RegisterCommand((builder) =>
-				builder
+			@RegisterCommand(() =>
+				new SlashCommandBuilder()
 					.setName('ping')
 					.setDescription('Runs a network connection test with me')
 					.addBooleanOption((option) => option.setName('network').setDescription('Network tests'))
@@ -586,22 +601,16 @@ describe('RegisterCommand', () => {
 				new SlashCommandSubcommandGroupBuilder().setName('ping').setDescription('Runs a network connection test with me').toJSON()
 			],
 			[
-				'SlashCommandBuilder callback',
-				(builder: SlashCommandSubcommandGroupBuilder) => builder.setName('ping').setDescription('Runs a network connection test with me')
+				'thunk returning a SlashCommandBuilder',
+				() => new SlashCommandSubcommandGroupBuilder().setName('ping').setDescription('Runs a network connection test with me')
 			],
 			[
-				'JSON-returning SlashCommandBuilder callback',
-				(builder: SlashCommandSubcommandGroupBuilder) =>
-					builder.setName('ping').setDescription('Runs a network connection test with me').toJSON()
+				'thunk returning JSON',
+				() => new SlashCommandSubcommandGroupBuilder().setName('ping').setDescription('Runs a network connection test with me').toJSON()
 			],
-			[
-				'non-returning SlashCommandBuilder callback',
-				(builder: SlashCommandSubcommandGroupBuilder) => {
-					builder.setName('ping').setDescription('Runs a network connection test with me');
-				}
-			]
+			['plain JSON', { name: 'ping', description: 'Runs a network connection test with me', options: [] }]
 		])('GIVEN command with %s THEN returns expected body', (_, resolvable) => {
-			@RegisterCommand((builder) => builder.setName('ping').setDescription('Runs a network connection test with me'))
+			@RegisterCommand(() => new SlashCommandBuilder().setName('ping').setDescription('Runs a network connection test with me'))
 			class UserCommand extends Command {
 				@RegisterSubcommandGroup(resolvable)
 				public override chatInputRun(interaction: Command.ChatInputInteraction) {
@@ -630,8 +639,8 @@ describe('RegisterCommand', () => {
 
 	describe('with multiple subcommand groups and subcommands', () => {
 		test('GIVEN command with multiple subcommand groups and single subcommand THEN returns expected body', () => {
-			@RegisterCommand((builder) =>
-				builder
+			@RegisterCommand(() =>
+				new SlashCommandBuilder()
 					.setName('ping')
 					.setDescription('Runs a network connection test with me')
 					.addSubcommandGroup((group) => group.setName('discord').setDescription('Discord network tests'))
@@ -688,8 +697,8 @@ describe('RegisterCommand', () => {
 		});
 
 		test('GIVEN command with multiple subcommand groups and multiple subcommands THEN returns expected body', () => {
-			@RegisterCommand((builder) =>
-				builder
+			@RegisterCommand(() =>
+				new SlashCommandBuilder()
 					.setName('ping')
 					.setDescription('Runs a network connection test with me')
 					.addSubcommandGroup((group) => group.setName('discord').setDescription('Discord network tests'))
@@ -770,8 +779,8 @@ describe('RegisterCommand', () => {
 
 	describe('edge cases', () => {
 		test('GIVEN a duplicated subcommand THEN merges', () => {
-			@RegisterCommand((builder) =>
-				builder
+			@RegisterCommand(() =>
+				new SlashCommandBuilder()
 					.setName('ping')
 					.setDescription('Runs a network connection test with me')
 					.addSubcommand((subcommand) =>
@@ -782,7 +791,9 @@ describe('RegisterCommand', () => {
 					)
 			)
 			class UserCommand extends Command {
-				@RegisterSubcommand((builder) => builder.setName('latency').setDescription('Runs a network latency test with me'))
+				@RegisterSubcommand(() =>
+					new SlashCommandSubcommandBuilder().setName('latency').setDescription('Runs a network latency test with me')
+				)
 				public latency(interaction: Command.ChatInputInteraction) {
 					return interaction.reply({ content: 'Pong!' });
 				}
@@ -807,8 +818,8 @@ describe('RegisterCommand', () => {
 		});
 
 		test('GIVEN a duplicated subcommand group THEN merges', () => {
-			@RegisterCommand((builder) =>
-				builder
+			@RegisterCommand(() =>
+				new SlashCommandBuilder()
 					.setName('ping')
 					.setDescription('Runs a network connection test with me')
 					.addSubcommandGroup((group) =>
@@ -819,7 +830,7 @@ describe('RegisterCommand', () => {
 					)
 			)
 			class UserCommand extends Command {
-				@RegisterSubcommandGroup((builder) => builder.setName('group').setDescription('Tests a group'))
+				@RegisterSubcommandGroup(() => new SlashCommandSubcommandGroupBuilder().setName('group').setDescription('Tests a group'))
 				public latency(interaction: Command.ChatInputInteraction) {
 					return interaction.reply({ content: 'Pong!' });
 				}
@@ -846,7 +857,9 @@ describe('RegisterCommand', () => {
 		test("GIVEN command with RegisterSubcommand's target being a property THEN throws an error", () => {
 			@RegisterCommand({ name: 'network', description: 'Runs a network connection test with me' })
 			class UserCommand extends Command {
-				@RegisterSubcommand((builder) => builder.setName('latency').setDescription('Runs a network latency test with me'))
+				@RegisterSubcommand(() =>
+					new SlashCommandSubcommandBuilder().setName('latency').setDescription('Runs a network latency test with me')
+				)
 				public networkLatency = null;
 			}
 
@@ -876,7 +889,9 @@ describe('RegisterCommand', () => {
 		test("GIVEN command with RegisterSubcommand's target being a property THEN throws an error", () => {
 			@RegisterCommand({ name: 'network', description: 'Runs a network connection test with me' })
 			class UserCommand extends Command {
-				@RegisterSubcommandGroup((builder) => builder.setName('latency').setDescription('Runs a network latency test with me'))
+				@RegisterSubcommandGroup(() =>
+					new SlashCommandSubcommandGroupBuilder().setName('latency').setDescription('Runs a network latency test with me')
+				)
 				public networkLatency = null;
 			}
 

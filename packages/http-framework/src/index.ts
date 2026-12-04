@@ -9,13 +9,13 @@ export {
 	container,
 	type AliasPieceOptions,
 	type LoaderPieceContext,
-	type PieceContext,
 	type PieceOptions,
 	type StoreOptions,
 	type StoreRegistryEntries
 } from '@sapphire/pieces';
 export * from './lib/Client.js';
 export * from './lib/ClientEvents.js';
+export * from './lib/api/GatewayResponse.js';
 export * from './lib/api/HttpCodes.js';
 export * from './lib/components/IIdParser.js';
 export * from './lib/components/StringIdParser.js';

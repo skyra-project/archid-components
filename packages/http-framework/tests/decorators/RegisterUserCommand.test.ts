@@ -28,9 +28,9 @@ describe('RegisterUserCommand', () => {
 		validate(getAndDelete(UserCommand));
 	});
 
-	test('GIVEN ContextMenuCommandBuilder callback THEN returns expected body', () => {
+	test('GIVEN a thunk returning a ContextMenuCommandBuilder THEN returns expected body', () => {
 		class UserCommand extends Command {
-			@RegisterUserCommand((builder) => builder.setName('name'))
+			@RegisterUserCommand(() => new ContextMenuCommandBuilder().setName('name').setType(ApplicationCommandType.User))
 			public runName(interaction: Command.UserInteraction) {
 				return interaction.reply({ content: 'Pong!' });
 			}
@@ -52,7 +52,7 @@ describe('RegisterUserCommand', () => {
 
 	describe('lazy', () => {
 		test('GIVEN a callback THEN calls the callback on construction', () => {
-			const cb = vi.fn((builder: ContextMenuCommandBuilder) => builder.setName('name').setType(ApplicationCommandType.User));
+			const cb = vi.fn(() => new ContextMenuCommandBuilder().setName('name').setType(ApplicationCommandType.User));
 
 			class UserCommand extends Command {
 				@RegisterUserCommand(cb)
@@ -65,7 +65,7 @@ describe('RegisterUserCommand', () => {
 
 			const command = makeCommand(UserCommand);
 			expect(cb).toHaveBeenCalledTimes(1);
-			expect(cb).toHaveBeenCalledWith(expect.any(ContextMenuCommandBuilder));
+			expect(cb).toHaveBeenCalledWith();
 			expect(command.registry).not.toBeNull();
 		});
 	});

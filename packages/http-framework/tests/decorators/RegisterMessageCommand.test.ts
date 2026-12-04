@@ -28,9 +28,9 @@ describe('RegisterMessageCommand', () => {
 		validate(getAndDelete(UserCommand));
 	});
 
-	test('GIVEN ContextMenuCommandBuilder callback THEN returns expected body', () => {
+	test('GIVEN a thunk returning a ContextMenuCommandBuilder THEN returns expected body', () => {
 		class UserCommand extends Command {
-			@RegisterMessageCommand((builder) => builder.setName('quote').setType(ApplicationCommandType.Message))
+			@RegisterMessageCommand(() => new ContextMenuCommandBuilder().setName('quote').setType(ApplicationCommandType.Message))
 			public runQuote(interaction: Command.MessageInteraction) {
 				return interaction.reply({ content: 'Pong!' });
 			}
@@ -52,7 +52,7 @@ describe('RegisterMessageCommand', () => {
 
 	describe('lazy', () => {
 		test('GIVEN a callback THEN calls the callback on construction', () => {
-			const cb = vi.fn((builder: ContextMenuCommandBuilder) => builder.setName('quote').setType(ApplicationCommandType.Message));
+			const cb = vi.fn(() => new ContextMenuCommandBuilder().setName('quote').setType(ApplicationCommandType.Message));
 
 			class UserCommand extends Command {
 				@RegisterMessageCommand(cb)
@@ -65,7 +65,7 @@ describe('RegisterMessageCommand', () => {
 
 			const command = makeCommand(UserCommand);
 			expect(cb).toHaveBeenCalledTimes(1);
-			expect(cb).toHaveBeenCalledWith(expect.any(ContextMenuCommandBuilder));
+			expect(cb).toHaveBeenCalledWith();
 			expect(command.registry).not.toBeNull();
 		});
 	});

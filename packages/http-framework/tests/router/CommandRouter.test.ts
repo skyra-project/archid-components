@@ -1,3 +1,4 @@
+import { SlashCommandSubcommandGroupBuilder } from '@discordjs/builders';
 import {
 	ApplicationCommandOptionType,
 	ApplicationCommandType,
@@ -128,8 +129,8 @@ describe('CommandRouter', () => {
 		test('GIVEN an unlinked subcommand in a group THEN returns the subcommand linked method', () => {
 			@RegisterCommand({ name: 'test', description: 'Tests' })
 			class UserCommand extends Command {
-				@RegisterSubcommandGroup((group) =>
-					group
+				@RegisterSubcommandGroup(() =>
+					new SlashCommandSubcommandGroupBuilder()
 						.setName('group')
 						.setDescription('Tests a subcommand group')
 						.addSubcommand((subcommand) => subcommand.setName('sub').setDescription('Tests a subcommand'))
