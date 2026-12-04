@@ -68,10 +68,18 @@ describe('Client', () => {
 			expect(container.rest).toBe(typed);
 			expect(rest.setToken).not.toHaveBeenCalled();
 		});
+
+		test('GIVEN no httpReplyOnError THEN it is false only with a gateway core client', () => {
+			const { typed } = makeRest();
+			expect(new Client({ clientId: '1' }).httpReplyOnError).toBe(true);
+			expect(new Client({ clientId: '1', core: { rest: typed } as never }).httpReplyOnError).toBe(true);
+			expect(new Client({ clientId: '1', core: makeGatewayCore(typed).core }).httpReplyOnError).toBe(false);
+			expect(new Client({ clientId: '1', core: makeGatewayCore(typed).core, httpReplyOnError: true }).httpReplyOnError).toBe(true);
+		});
 	});
 
 	// Skyra captures errors in `commandError`/`interactionHandlerError` and replies with the event id; `error` comes
-	// after them, and with `httpReplyOnError: false` the framework leaves the response to those listeners.
+	// after them, and with `httpReplyOnError: false` (the gateway default) the framework leaves the response to them.
 	describe('error listeners reply before error', () => {
 		const reply = { type: InteractionResponseType.ChannelMessageWithSource, data: { content: 'Event abc123', flags: MessageFlags.Ephemeral } };
 
@@ -109,7 +117,8 @@ describe('Client', () => {
 			]
 		] as const)('GIVEN %s with an async listener THEN its reply is sent and error follows', async (event, interaction) => {
 			const { rest, typed } = makeRest();
-			const client = new Client({ clientId: '1', core: makeGatewayCore(typed).core, httpReplyOnError: false });
+			// No httpReplyOnError: it defaults to false with a gateway core client.
+			const client = new Client({ clientId: '1', core: makeGatewayCore(typed).core });
 
 			const order: string[] = [];
 			client.on(event as 'commandError', async (_error, context) => {

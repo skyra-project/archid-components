@@ -33,7 +33,7 @@ export class Client extends AsyncEventEmitter<MappedClientEvents> {
 	public constructor(options: ClientOptions = {}) {
 		super();
 		this.bodySizeLimit = options.bodySizeLimit ?? 1024 * 1024;
-		this.httpReplyOnError = options.httpReplyOnError ?? true;
+		this.httpReplyOnError = options.httpReplyOnError ?? !(options.core && isGatewayClient(options.core));
 		this.#discordPublicKey = options.discordPublicKey ?? process.env.DISCORD_PUBLIC_KEY ?? null;
 
 		const token = options.discordToken ?? process.env.DISCORD_TOKEN;
@@ -233,7 +233,10 @@ export interface ClientOptions {
 
 	/**
 	 * Whether to reply with a 500 status code to Discord if an error occurs while processing an interaction.
-	 * @default true
+	 *
+	 * With a gateway {@linkcode core} client, the 500 sends nothing and ends the response, so an error listener that
+	 * replies asynchronously could no longer answer; the default is then `false`.
+	 * @default true, or false when {@linkcode core} is a gateway client
 	 */
 	httpReplyOnError?: boolean;
 
