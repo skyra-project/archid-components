@@ -3,6 +3,7 @@ import type { NonNullObject } from '@sapphire/utilities';
 import { lazy } from '@sapphire/utilities';
 import type { APIInteraction, APIPingInteraction, LocaleString, LocalizationMap } from 'discord-api-types/v10';
 import type { TFunction, TOptions, TOptionsBase } from 'i18next';
+import { getLocalizations } from './localization.js';
 import { getT, loadedLocales } from './registry.js';
 import type { LocalePrefixKey, TypedFT, TypedT } from './types.js';
 
@@ -80,17 +81,13 @@ const getDefaultT = lazy(() => {
 /**
  * Gets the value and the localizations from a language key.
  * @param key The key to get the localizations from.
- * @returns The retrieved data.
+ * @returns The en-US value, and the localizations filtered as in {@linkcode getLocalizations}: no en-US entry, and none
+ * for a locale whose string is missing, empty, or equal to the en-US one.
  * @remarks This should be called **strictly** after loading the locales.
  */
 export function getLocalizedData(key: TypedT): LocalizedData {
-	const locales = getLocales();
-	const defaultT = getDefaultT();
-
-	return {
-		value: defaultT(key),
-		localizations: Object.fromEntries(locales.map((t, locale) => [locale, t(key)]))
-	};
+	const value = getDefaultT()(key);
+	return { value, localizations: getLocalizations(key, value) };
 }
 
 /**
