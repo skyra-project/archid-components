@@ -8,7 +8,7 @@
 	"type": "module",
 	"scripts": {
 		"clean": "node scripts/clean.mjs",
-		"lint": "eslint packages --ext mjs,js,ts,tsx --fix",
+		"lint": "oxlint --type-aware --fix packages",
 		"prettier": "prettier --ignore-path=.prettierignore",
 		"format": "prettier --write \"packages/**/{src,tests,scripts}/**/*.{mjs,ts,js}\"",
 		"test": "vitest run",
@@ -22,20 +22,16 @@
 		"@commitlint/config-conventional": "^20.0.0",
 		"@favware/cliff-jumper": "^6.0.0",
 		"@favware/npm-deprecate": "^2.0.0",
-		"@sapphire/eslint-config": "^5.0.6",
 		"@sapphire/prettier-config": "^2.0.0",
 		"@sapphire/ts-config": "^5.0.1",
 		"@swc/core": "^1.15.1",
 		"@types/node": "22.15.21",
 		"@types/ws": "^8.18.1",
-		"@typescript-eslint/eslint-plugin": "^7.13.1",
-		"@typescript-eslint/parser": "^7.13.1",
 		"@vitest/coverage-v8": "^4.0.8",
 		"cz-conventional-changelog": "^3.3.0",
-		"eslint": "^8.57.1",
-		"eslint-config-prettier": "^10.1.8",
-		"eslint-plugin-prettier": "^5.5.4",
 		"lint-staged": "^16.2.6",
+		"oxlint": "^1.96.0",
+		"oxlint-tsgolint": "^7.0.2009",
 		"prettier": "^3.6.2",
 		"tsup": "^8.5.0",
 		"turbo": "^2.6.0",
@@ -51,9 +47,6 @@
 		"node": ">=18.0.0"
 	},
 	"prettier": "@sapphire/prettier-config",
-	"eslintConfig": {
-		"extends": "@sapphire"
-	},
 	"commitlint": {
 		"extends": [
 			"@commitlint/config-conventional"
@@ -61,7 +54,7 @@
 	},
 	"lint-staged": {
 		"*": "prettier --ignore-unknown --write",
-		"*.{mjs,js,ts}": "eslint --fix --ext mjs,js,ts"
+		"*.{mjs,js,ts}": "oxlint --type-aware --fix"
 	},
 	"config": {
 		"commitizen": {
