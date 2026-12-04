@@ -11,7 +11,7 @@ import {
 	type RESTGetAPIChannelResult,
 	type RESTGetAPIGuildResult
 } from 'discord-api-types/v10';
-import { GatewayResponse, type InteractionResponse } from '../../../../api/GatewayResponse.js';
+import type { ServerResponse } from 'node:http';
 import { Readable, pipeline } from 'node:stream';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 import { HttpCodes } from '../../../../api/HttpCodes.js';
@@ -23,9 +23,9 @@ export type BaseInteractionType = Exclude<APIInteraction, APIPingInteraction>;
 
 export abstract class BaseInteraction<T extends BaseInteractionType = BaseInteractionType> {
 	protected readonly [Data]: T;
-	protected readonly [Response]: InteractionResponse;
+	protected readonly [Response]: ServerResponse;
 
-	public constructor(response: InteractionResponse, data: T) {
+	public constructor(response: ServerResponse, data: T) {
 		this[Data] = data;
 		this[Response] = response;
 	}
@@ -243,12 +243,11 @@ export abstract class BaseInteraction<T extends BaseInteractionType = BaseIntera
 		return resultFromDiscord(container.rest.get(Routes.guild(this.guildId)) as Promise<RESTGetAPIGuildResult>);
 	}
 
-	protected async _sendReply(data: NonNullObject, files?: RawFile[]): Promise<void> {
+	protected _sendReply(data: NonNullObject, files?: RawFile[]) {
 		const response = this[Response];
 		if (response.writableEnded) throw new Error('Cannot send response, the request has already been replied.');
 
 		response.statusCode = HttpCodes.OK;
-		if (response instanceof GatewayResponse) return response.send(data, files);
 
 		if (files?.length) {
 			const form = new FormData();
