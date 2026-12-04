@@ -1,5 +1,5 @@
 import { container } from '@sapphire/pieces';
-import { Result } from '@sapphire/result';
+import { AsyncResult } from '@sapphire/result';
 import {
 	ApplicationCommandType,
 	ComponentType,
@@ -26,7 +26,7 @@ import {
 	UserContextMenuCommandInteraction,
 	type BaseInteractionType
 } from '../structures/interactions/index.js';
-import type { AsyncDiscordResult } from './util-types.js';
+import type { DiscordError } from './util-types.js';
 
 export function makeInteraction<T extends BaseInteractionType>(response: ServerResponse, interaction: T): TransformRaw<T>;
 export function makeInteraction(response: ServerResponse, interaction: BaseInteractionType) {
@@ -118,6 +118,6 @@ export function handleError(response: ServerResponse, error: unknown): ServerRes
 	return response.end(ErrorMessages.InternalError);
 }
 
-export function resultFromDiscord<T>(promise: Promise<T>): AsyncDiscordResult<T> {
-	return Result.fromAsync(promise);
+export function resultFromDiscord<T>(promise: Promise<T>): AsyncResult<T, DiscordError> {
+	return AsyncResult.from<T, DiscordError>(promise);
 }
