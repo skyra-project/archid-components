@@ -1,0 +1,11 @@
+{
+	"description": "Configura la moderación automática",
+	"ruleName": "regla",
+	"ruleDescription": "Gestiona las reglas",
+	"ruleShowName": "ver",
+	"ruleShowDescription": "Show a rule",
+	"optionsRuleName": "regla",
+	"optionsRuleDescription": "La regla",
+	"optionsRuleChoicesCapitals": "Mayúsculas",
+	"optionsRuleChoicesNewLines": ""
+}

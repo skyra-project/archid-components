@@ -32,7 +32,7 @@ export async function init(options?: InitOptions) {
 		backend: { paths: [...loadedPaths] },
 		ns: [...loadedNamespaces],
 		preload: [...loadedLocales],
-		initImmediate: false,
+		initAsync: false,
 		ignoreJSONStructure: false,
 		fallbackLng: {
 			'es-419': ['es-ES', 'en-US'],
@@ -86,7 +86,7 @@ async function loadLocale(directory: string, ns: string) {
 }
 
 const fixedCache = new Collection<LocaleString, TFunction>();
-export function getT(locale: LocaleString): TFunction<'translation', undefined, 'translation'> {
+export function getT(locale: LocaleString): TFunction<'translation', undefined> {
 	if (!loadedLocales.has(locale)) throw new ReferenceError(`Invalid language (${locale})`);
 	return fixedCache.ensure(locale, () => getFixedT(locale));
 }

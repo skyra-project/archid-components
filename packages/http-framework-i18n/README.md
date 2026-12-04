@@ -25,7 +25,7 @@ addFormatters(
 //       - `InitOptions.preload`
 //
 // Furthermore, the following defaults are applied for convenience:
-// - `InitOptions.initImmediate`: `false`
+// - `InitOptions.initAsync`: `false`
 // - `InitOptions.interpolation.escapeValue`: `false`
 // - `InitOptions.interpolation.skipOnVariables`: `false`
 // - `InitOptions.ignoreJSONStructure`: `false`
@@ -63,3 +63,32 @@ const content = resolveKey(interaction, InvalidInput);
 // Resolving a given key, this calls `getT` and `getSupportedUserLanguageName` under the hood:
 const content = resolveUserKey(interaction, AddResult, { left: 5, right: 10, result: 15 });
 ```
+
+### Command localization
+
+```typescript
+import { localize, localizeChoice, localizeCommand, T } from '@skyra/http-framework-i18n';
+import { ApplicationCommandOptionType } from 'discord-api-types/v10';
+
+// Localize a whole chat input command from a namespace, reading `name`, `description`, `ruleShowDescription`,
+// `optionsRuleName`, `optionsRuleChoicesCapitals` and so on:
+const data = localizeCommand(
+	{
+		name: 'automod',
+		options: [
+			{
+				name: 'rule',
+				type: ApplicationCommandOptionType.SubcommandGroup,
+				options: [{ name: 'show', type: ApplicationCommandOptionType.Subcommand }]
+			}
+		]
+	},
+	'commands/automod'
+);
+
+// Or build the fields one by one:
+const option = { type: ApplicationCommandOptionType.String, ...localize('commands/automod:optionsRule') };
+const choice = localizeChoice(T('commands/automod:optionsRuleChoicesCapitals'), 'capitals');
+```
+
+Localizations never include en-US, locales that only fall back to another locale, empty strings, or strings equal to en-US.
