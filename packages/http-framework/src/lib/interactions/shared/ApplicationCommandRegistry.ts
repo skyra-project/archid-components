@@ -14,6 +14,7 @@ import {
 import type { Command } from '../../structures/Command.js';
 import { restrictedGuildIdRegistry } from '../decorators/RestrictGuildIds.js';
 import { ApplicationCommandRegistryEntry } from './ApplicationCommandRegistryEntry.js';
+import { validateCommands } from './validation.js';
 
 export type RequestAuthPrefix = RequestData['authPrefix'];
 
@@ -225,6 +226,13 @@ export class ApplicationCommandRegistry implements JSONEncodable<ApplicationComm
 	async #push<GuildId extends Snowflake | null>(route: RouteLike, body: BodyOf<GuildId>, guildId: GuildId): Promise<ResultOf<GuildId>> {
 		if (this.#rest === null) {
 			throw new Error('The ApplicationCommandRegistry has not been setup yet.');
+		}
+
+		// Discord rejects the whole PUT if one command breaks a limit; say which ones before sending anything:
+		const problems = validateCommands(body);
+		if (problems.length) {
+			const target = guildId === null ? 'global' : `guild ${guildId}`;
+			throw new Error(`Invalid application commands for ${target} registration:\n- ${problems.join('\n- ')}`);
 		}
 
 		const entries = (await this.#rest.put(route, { body, authPrefix: this.#authPrefix })) as ResultOf<GuildId>;
