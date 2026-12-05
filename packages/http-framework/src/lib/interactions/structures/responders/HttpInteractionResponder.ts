@@ -8,7 +8,7 @@ import { HttpCodes } from '../../../api/HttpCodes.js';
 import { InteractionResponder } from './InteractionResponder.js';
 
 /**
- * Sends the initial response as the body of Discord's HTTP request.
+ * Sends the initial response as the body of Discord's HTTP request, for `replyMode: 'http'`.
  *
  * @since 3.0.0
  */

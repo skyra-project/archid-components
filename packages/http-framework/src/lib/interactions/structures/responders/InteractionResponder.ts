@@ -2,8 +2,9 @@ import type { RawFile } from '@discordjs/rest';
 import type { NonNullObject } from '@sapphire/utilities';
 
 /**
- * Sends an interaction's initial response (reply, defer, update, modal or autocomplete result), such as
- * {@linkcode HttpInteractionResponder}, which answers Discord's HTTP request.
+ * Sends an interaction's initial response (reply, defer, update, modal or autocomplete result). Each
+ * {@linkcode ClientOptions.replyMode} has its own: {@linkcode HttpInteractionResponder} answers Discord's HTTP request,
+ * {@linkcode RestInteractionResponder} posts to the interaction callback endpoint.
  *
  * @since 3.0.0
  */

@@ -26,12 +26,14 @@ export class Client extends AsyncEventEmitter<MappedClientEvents> {
 	public readonly id: string;
 	public readonly bodySizeLimit: number;
 	public readonly httpReplyOnError: boolean;
+	public readonly replyMode: ReplyMode;
 	#discordPublicKey: string | null;
 
 	public constructor(options: ClientOptions = {}) {
 		super();
 		this.bodySizeLimit = options.bodySizeLimit ?? 1024 * 1024;
 		this.httpReplyOnError = options.httpReplyOnError ?? true;
+		this.replyMode = options.replyMode ?? 'http';
 		this.#discordPublicKey = options.discordPublicKey ?? process.env.DISCORD_PUBLIC_KEY ?? null;
 
 		const token = options.discordToken ?? process.env.DISCORD_TOKEN;
@@ -193,10 +195,26 @@ export interface ClientOptions {
 	bodySizeLimit?: number;
 
 	/**
-	 * Whether to reply with a 500 status code to Discord if an error occurs while processing an interaction.
+	 * Whether to reply with a 500 status code to Discord if an error occurs while processing an interaction. Has no
+	 * effect with `replyMode: 'rest'`, where the request was already answered with 202.
 	 * @default true
 	 */
 	httpReplyOnError?: boolean;
+
+	/**
+	 * How interactions send their initial response (reply, defer, update, modal or autocomplete result):
+	 *
+	 * - `'http'`: as the body of Discord's HTTP request.
+	 * - `'rest'`: through `rest`, to `POST /interactions/{id}/{token}/callback`. Once the router finds the command or
+	 *   handler to run, it answers the HTTP request with 202 and no body, then runs it. Unknown names and invalid custom
+	 *   ids are still answered over HTTP with 501 or 400, and PING with PONG.
+	 *
+	 * Either way the reply methods resolve to a `Result`, and REST replies resolve to `Err` with Discord's error.
+	 *
+	 * @since 3.0.0
+	 * @default 'http'
+	 */
+	replyMode?: ReplyMode;
 
 	/**
 	 * The ID of the client.
@@ -265,3 +283,10 @@ declare module '@sapphire/pieces' {
 		applicationCommandRegistry: ApplicationCommandRegistry;
 	}
 }
+
+/**
+ * How interactions send their initial response, see {@linkcode ClientOptions.replyMode}.
+ *
+ * @since 3.0.0
+ */
+export type ReplyMode = 'http' | 'rest';
