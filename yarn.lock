@@ -1835,7 +1835,7 @@ __metadata:
   dependencies:
     "@discordjs/formatters": "npm:^0.6.1"
     "@favware/cliff-jumper": "npm:^6.0.0"
-    "@sapphire/result": "npm:^2.8.0"
+    "@sapphire/result": "npm:^3.1.0"
     "@sapphire/utilities": "npm:^3.18.2"
     "@skyra/env-utilities": "workspace:^"
     "@skyra/safe-fetch": "workspace:^"
