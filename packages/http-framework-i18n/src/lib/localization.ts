@@ -7,38 +7,39 @@ import {
 	type RESTPostAPIChatInputApplicationCommandsJSONBody
 } from 'discord-api-types/v10';
 import i18next, { type FlatNamespace } from 'i18next';
-import { getT, loadedLocales } from './registry.js';
+import { getDefaultLocale, getT, loadedLocales } from './registry.js';
 import type { LocaleKey, LocalePrefixKey } from './types.js';
 
-const DefaultLocale: LocaleString = 'en-US';
-
 /**
- * Whether the locale's own resources hold the key, ignoring the fallback chain (`es-419 → es-ES → en-US`).
+ * Whether the locale's own resources hold the key, ignoring the fallback chain (such as `es-419 → es-ES → en-US`).
  */
 function hasOwnValue(key: string, locale: LocaleString): boolean {
 	return i18next.exists(key, { lng: locale, fallbackLng: [] });
 }
 
 function getDefaultValue(key: LocaleKey): string {
-	if (!hasOwnValue(key, DefaultLocale)) throw new ReferenceError(`Missing ${DefaultLocale} key "${key}"`);
-	return getT(DefaultLocale)(key);
+	const locale = getDefaultLocale();
+	if (!hasOwnValue(key, locale)) throw new ReferenceError(`Missing ${locale} key "${key}"`);
+	return getT(locale)(key);
 }
 
 /**
  * Gets the localizations Discord should receive for a key: one per loaded locale whose own resources hold a
- * non-empty string that differs from en-US. There is never an en-US entry, and a locale that only falls back to
- * another one (or to en-US) gets none, so Discord shows its own fallback instead of English labelled as that locale.
+ * non-empty string that differs from the default locale's (see {@linkcode getDefaultLocale}). There is never an entry for
+ * the default locale, and a locale that only falls back to another one (or to the default) gets none, so Discord shows
+ * its own fallback instead of another language labelled as that locale.
  *
  * @since 2.0.0
  * @param key The key to localize.
- * @param defaultValue The en-US value to compare against, read from the key when omitted.
+ * @param defaultValue The default locale's value to compare against, read from the key when omitted.
  * @returns The localizations.
  * @remarks This should be called **strictly** after loading the locales.
  */
 export function getLocalizations(key: LocaleKey, defaultValue: string = getDefaultValue(key)): LocalizationMap {
 	const localizations: LocalizationMap = {};
+	const defaultLocale = getDefaultLocale();
 	for (const locale of loadedLocales) {
-		if (locale === DefaultLocale || !hasOwnValue(key, locale)) continue;
+		if (locale === defaultLocale || !hasOwnValue(key, locale)) continue;
 
 		const value = getT(locale)(key);
 		if (value && value !== defaultValue) localizations[locale] = value;
@@ -95,7 +96,7 @@ export function localizeChoice<V extends string | number>(key: LocaleKey, value:
 /**
  * Localizes chat input command JSON from a namespace, filling every `name_localizations`, `description`,
  * `description_localizations` and choice name, filtered as in {@linkcode getLocalizations}. Names stay as written;
- * descriptions and choice names are read from en-US.
+ * descriptions and choice names are read from the default locale.
  *
  * Keys, relative to `${namespace}:`, unless {@linkcode LocalizeCommandOptions.key} changes them:
  *
@@ -146,7 +147,7 @@ function localizeNode(node: { name: string }, base: string, namespace: string) {
 	const field = (suffix: 'Name' | 'Description') => `${namespace}:${base ? `${base}${suffix}` : suffix.toLowerCase()}` as LocaleKey;
 	return {
 		name: node.name,
-		name_localizations: hasOwnValue(field('Name'), DefaultLocale) ? getLocalizations(field('Name'), node.name) : {},
+		name_localizations: hasOwnValue(field('Name'), getDefaultLocale()) ? getLocalizations(field('Name'), node.name) : {},
 		...localizeDescription(field('Description'))
 	};
 }

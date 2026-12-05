@@ -1,7 +1,7 @@
 import type { NonNullObject } from '@sapphire/utilities';
 import type { APIInteraction, APIPingInteraction, LocaleString, LocalizationMap } from 'discord-api-types/v10';
 import { getLocalizations } from './localization.js';
-import { getT, loadedLocales } from './registry.js';
+import { getDefaultLocale, getT, loadedLocales } from './registry.js';
 import type { LocaleKey, LocalePrefixKey, LocaleTFunction } from './types.js';
 
 export type Interaction = Pick<Exclude<APIInteraction, APIPingInteraction>, 'locale' | 'guild_locale' | 'guild_id'>;
@@ -9,7 +9,7 @@ export type Interaction = Pick<Exclude<APIInteraction, APIPingInteraction>, 'loc
 export function getSupportedUserLanguageName(interaction: Interaction): LocaleString {
 	if (loadedLocales.has(interaction.locale)) return interaction.locale;
 	if (interaction.guild_locale && loadedLocales.has(interaction.guild_locale)) return interaction.guild_locale;
-	return 'en-US';
+	return getDefaultLocale();
 }
 
 export function getSupportedUserLanguageT(interaction: Interaction): LocaleTFunction {
@@ -22,7 +22,7 @@ export function getSupportedLanguageName(interaction: Interaction): LocaleString
 	} else if (loadedLocales.has(interaction.locale)) {
 		return interaction.locale;
 	}
-	return 'en-US';
+	return getDefaultLocale();
 }
 
 export function getSupportedLanguageT(interaction: Interaction): LocaleTFunction {
@@ -32,13 +32,14 @@ export function getSupportedLanguageT(interaction: Interaction): LocaleTFunction
 /**
  * Gets the value and the localizations from a language key.
  * @param key The key to get the localizations from.
- * @returns The en-US value, and the localizations filtered as in {@linkcode getLocalizations}: no en-US entry, and none
- * for a locale whose string is missing, empty, or equal to the en-US one.
+ * @returns The default locale's value, and the localizations filtered as in {@linkcode getLocalizations}: no entry for
+ * the default locale, and none for a locale whose string is missing, empty, or equal to the default locale's.
  * @remarks This should be called **strictly** after loading the locales.
  */
 export function getLocalizedData(key: LocaleKey): LocalizedData {
-	if (!loadedLocales.has('en-US')) throw new TypeError('Could not find en-US');
-	const value = getT('en-US')(key);
+	const locale = getDefaultLocale();
+	if (!loadedLocales.has(locale)) throw new TypeError(`Could not find ${locale}`);
+	const value = getT(locale)(key);
 	return { value, localizations: getLocalizations(key, value) };
 }
 

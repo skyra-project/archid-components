@@ -34,6 +34,10 @@ addFormatters(
 await init();
 ```
 
+### Default locale
+
+Command names and descriptions are written in the default locale, which every other locale (and any unsupported one) falls back to. It is `en-US` unless the `HFX_DEFAULT_LOCALE` environment variable names another locale Discord supports, such as `es-ES`. It is read when used, so a `.env` file loaded after importing this package applies, and `getDefaultLocale()` returns it.
+
 ### Types
 
 Keys are strings such as `'commands/shared:infoName'`. Generate their types from the default locale with [`@skyra/i18next-type-generator`](https://www.npmjs.com/package/@skyra/i18next-type-generator), and `t` and the helpers below check each key, return its value and require its interpolation arguments:
@@ -90,4 +94,4 @@ const option = { type: ApplicationCommandOptionType.String, ...localize('command
 const choice = localizeChoice('commands/automod:optionsRuleChoicesCapitals', 'capitals');
 ```
 
-Localizations never include en-US, locales that only fall back to another locale, empty strings, or strings equal to en-US.
+Localizations never include the default locale, locales that only fall back to another locale, empty strings, or strings equal to the default locale's.
