@@ -1,7 +1,8 @@
 import { fileURLToPath } from 'node:url';
 import { createVitestConfig } from '../../scripts/vitest.config';
 
-// CI runs the tests without building, so the workspace dependencies resolve to their sources instead of dist/:
+// For `yarn test` in this package: the workspace dependencies resolve to their sources instead of dist/, as in the root
+// config CI uses:
 export default createVitestConfig({
 	resolve: {
 		alias: {
