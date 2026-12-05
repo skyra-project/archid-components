@@ -2153,6 +2153,28 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@skyra/i18next-type-generator@workspace:packages/i18next-type-generator":
+  version: 0.0.0-use.local
+  resolution: "@skyra/i18next-type-generator@workspace:packages/i18next-type-generator"
+  dependencies:
+    "@favware/cliff-jumper": "npm:^6.1.0"
+    "@vitest/coverage-v8": "npm:^5.1.2"
+    i18next: "npm:^27.2.11"
+    prettier: "npm:^3.6.2"
+    tsdown: "npm:^0.23.8"
+    typescript: "npm:~7.0.2"
+    vite: "npm:^8.4.1"
+    vitest: "npm:^5.1.2"
+  peerDependencies:
+    prettier: ^3.0.0
+  peerDependenciesMeta:
+    prettier:
+      optional: true
+  bin:
+    i18next-type-generator: ./dist/esm/cli.js
+  languageName: unknown
+  linkType: soft
+
 "@skyra/influx-utilities@workspace:^, @skyra/influx-utilities@workspace:packages/influx-utilities":
   version: 0.0.0-use.local
   resolution: "@skyra/influx-utilities@workspace:packages/influx-utilities"
@@ -4656,6 +4678,18 @@ __metadata:
     typescript:
       optional: true
   checksum: 10/a4622a0dc37eed0ae79f8814cae8dcf8206b011e618f109a1497815364d293b5c80e177722cfbcd2577aca8a163af861ff142012bc2957240cd2efc65e57805c
+  languageName: node
+  linkType: hard
+
+"i18next@npm:^27.2.11":
+  version: 27.2.11
+  resolution: "i18next@npm:27.2.11"
+  peerDependencies:
+    typescript: ^5 || ^6 || ^7
+  peerDependenciesMeta:
+    typescript:
+      optional: true
+  checksum: 10/1986d1d94d01946cf205b51524ecdaeeda5362dd6d707c1685c92d858e985a365adf8b1b948b0a0b8494e1310ac9df019fa710126e5fcfc7ccef853448fc7b3a
   languageName: node
   linkType: hard
 

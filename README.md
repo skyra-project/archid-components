@@ -15,6 +15,7 @@
 [![npm](https://img.shields.io/npm/v/@skyra/http-framework?color=crimson&logo=npm&style=flat-square&label=@skyra/http-framework)](https://www.npmjs.com/package/@skyra/http-framework)
 [![npm](https://img.shields.io/npm/v/@skyra/http-framework-i18n?color=crimson&logo=npm&style=flat-square&label=@skyra/http-framework-i18n)](https://www.npmjs.com/package/@skyra/http-framework-i18n)
 [![npm](https://img.shields.io/npm/v/@skyra/i18next-backend?color=crimson&logo=npm&style=flat-square&label=@skyra/i18next-backend)](https://www.npmjs.com/package/@skyra/i18next-backend)
+[![npm](https://img.shields.io/npm/v/@skyra/i18next-type-generator?color=crimson&logo=npm&style=flat-square&label=@skyra/i18next-type-generator)](https://www.npmjs.com/package/@skyra/i18next-type-generator)
 [![npm](https://img.shields.io/npm/v/@skyra/influx-utilities?color=crimson&logo=npm&style=flat-square&label=@skyra/influx-utilities)](https://www.npmjs.com/package/@skyra/influx-utilities)
 [![npm](https://img.shields.io/npm/v/@skyra/logger?color=crimson&logo=npm&style=flat-square&label=@skyra/logger)](https://www.npmjs.com/package/@skyra/logger)
 [![npm](https://img.shields.io/npm/v/@skyra/reddit-helpers?color=crimson&logo=npm&style=flat-square&label=@skyra/reddit-helpers)](https://www.npmjs.com/package/@skyra/reddit-helpers)
