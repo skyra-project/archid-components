@@ -6,9 +6,10 @@ import {
 	type LocalizationMap,
 	type RESTPostAPIChatInputApplicationCommandsJSONBody
 } from 'discord-api-types/v10';
-import i18next from 'i18next';
-import { getT, loadedLocales } from './registry.js';
-import type { LocalePrefixKey, TypedT } from './types.js';
+import i18next, { type FlatNamespace } from 'i18next';
+import { translate } from './internal.js';
+import { loadedLocales } from './registry.js';
+import type { LocaleKey, LocalePrefixKey } from './types.js';
 
 const DefaultLocale: LocaleString = 'en-US';
 
@@ -19,9 +20,9 @@ function hasOwnValue(key: string, locale: LocaleString) {
 	return i18next.exists(key, { lng: locale, fallbackLng: [] } as Parameters<typeof i18next.exists>[1]);
 }
 
-function getDefaultValue(key: TypedT): string {
+function getDefaultValue(key: string): string {
 	if (!hasOwnValue(key, DefaultLocale)) throw new ReferenceError(`Missing ${DefaultLocale} key "${key}"`);
-	return getT(DefaultLocale)(key);
+	return translate(DefaultLocale, key);
 }
 
 /**
@@ -35,12 +36,12 @@ function getDefaultValue(key: TypedT): string {
  * @returns The localizations.
  * @remarks This should be called **strictly** after loading the locales.
  */
-export function getLocalizations(key: TypedT, defaultValue: string = getDefaultValue(key)): LocalizationMap {
+export function getLocalizations(key: LocaleKey, defaultValue: string = getDefaultValue(key)): LocalizationMap {
 	const localizations: LocalizationMap = {};
 	for (const locale of loadedLocales) {
 		if (locale === DefaultLocale || !hasOwnValue(key, locale)) continue;
 
-		const value = getT(locale)(key);
+		const value = translate(locale, key);
 		if (value && value !== defaultValue) localizations[locale] = value;
 	}
 
@@ -53,7 +54,7 @@ export function getLocalizations(key: TypedT, defaultValue: string = getDefaultV
  * @since 2.0.0
  * @param key The key of the name.
  */
-export function localizeName(key: TypedT): LocalizedName {
+export function localizeName(key: LocaleKey): LocalizedName {
 	const name = getDefaultValue(key);
 	return { name, name_localizations: getLocalizations(key, name) };
 }
@@ -64,7 +65,7 @@ export function localizeName(key: TypedT): LocalizedName {
  * @since 2.0.0
  * @param key The key of the description.
  */
-export function localizeDescription(key: TypedT): LocalizedDescription {
+export function localizeDescription(key: LocaleKey): LocalizedDescription {
 	const description = getDefaultValue(key);
 	return { description, description_localizations: getLocalizations(key, description) };
 }
@@ -76,8 +77,8 @@ export function localizeDescription(key: TypedT): LocalizedDescription {
  * @param params The root key, or the keys for the name and description.
  * @remarks With a root key, the keys are `${root}Name` and `${root}Description`.
  */
-export function localize(...params: [root: LocalePrefixKey] | [name: TypedT, description: TypedT]): LocalizedName & LocalizedDescription {
-	const [name, description] = params.length === 1 ? [`${params[0]}Name` as TypedT, `${params[0]}Description` as TypedT] : params;
+export function localize(...params: [root: LocalePrefixKey] | [name: LocaleKey, description: LocaleKey]): LocalizedName & LocalizedDescription {
+	const [name, description] = params.length === 1 ? [`${params[0]}Name` as LocaleKey, `${params[0]}Description` as LocaleKey] : params;
 	return { ...localizeName(name), ...localizeDescription(description) };
 }
 
@@ -88,7 +89,7 @@ export function localize(...params: [root: LocalePrefixKey] | [name: TypedT, des
  * @param key The key of the choice's name.
  * @param value The choice's value.
  */
-export function localizeChoice<V extends string | number>(key: TypedT, value: V): LocalizedName & { value: V } {
+export function localizeChoice<V extends string | number>(key: LocaleKey, value: V): LocalizedName & { value: V } {
 	return { ...localizeName(key), value };
 }
 
@@ -114,7 +115,7 @@ export function localizeChoice<V extends string | number>(key: TypedT, value: V)
  */
 export function localizeCommand(
 	data: LocalizableCommand,
-	namespace: string,
+	namespace: FlatNamespace,
 	options: LocalizeCommandOptions = {}
 ): RESTPostAPIChatInputApplicationCommandsJSONBody {
 	const key = options.key ?? defaultKey;
@@ -136,14 +137,14 @@ function localizeOption(option: LocalizableOption, parents: readonly string[], n
 		...rest,
 		...localizeNode(option, base, namespace),
 		...(choices && {
-			choices: choices.map((value) => localizeChoice(`${namespace}:${base}Choices${pascalCase(String(value))}` as TypedT, value))
+			choices: choices.map((value) => localizeChoice(`${namespace}:${base}Choices${pascalCase(String(value))}` as LocaleKey, value))
 		}),
 		...(children && { options: children.map((child) => localizeOption(child, path, namespace, key)) })
 	} as APIApplicationCommandOption;
 }
 
 function localizeNode(node: { name: string }, base: string, namespace: string) {
-	const field = (suffix: 'Name' | 'Description') => `${namespace}:${base ? `${base}${suffix}` : suffix.toLowerCase()}` as TypedT;
+	const field = (suffix: 'Name' | 'Description') => `${namespace}:${base ? `${base}${suffix}` : suffix.toLowerCase()}` as LocaleKey;
 	return {
 		name: node.name,
 		name_localizations: hasOwnValue(field('Name'), DefaultLocale) ? getLocalizations(field('Name'), node.name) : {},

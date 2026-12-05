@@ -8,5 +8,6 @@
 	"optionsRuleName": "rule",
 	"optionsRuleDescription": "The rule",
 	"optionsRuleChoicesCapitals": "Capitals",
-	"optionsRuleChoicesNewLines": "New lines"
+	"optionsRuleChoicesNewLines": "New lines",
+	"ruleShowContent": "The rule {{rule}} is enabled"
 }
