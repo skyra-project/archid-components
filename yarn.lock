@@ -1610,10 +1610,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@sapphire/result@npm:^3.0.0":
-  version: 3.0.0
-  resolution: "@sapphire/result@npm:3.0.0"
-  checksum: 10/cf1f83da32413d3062b3f84a82def50f4b2c59a2b87d8b3f2f6908478099841fe653013198ff15a1521d092797cc56ade6bfa09160c5ac8d371e8d0d197aa2d1
+"@sapphire/result@npm:^3.1.0":
+  version: 3.1.0
+  resolution: "@sapphire/result@npm:3.1.0"
+  checksum: 10/07af3e5595e526f0214c1940423cdd0a6046d086bf92ab3ddf4f8feee9ea61af3b05cbe396c31d59e3bf841ba8a7c6fccf1ce06508c2fa62981bce0c34495203
   languageName: node
   linkType: hard
 
@@ -1852,7 +1852,7 @@ __metadata:
   resolution: "@skyra/safe-fetch@workspace:packages/safe-fetch"
   dependencies:
     "@favware/cliff-jumper": "npm:^6.0.0"
-    "@sapphire/result": "npm:^3.0.0"
+    "@sapphire/result": "npm:^3.1.0"
     tsup: "npm:^8.5.0"
     typescript: "npm:~5.8.3"
   languageName: unknown
