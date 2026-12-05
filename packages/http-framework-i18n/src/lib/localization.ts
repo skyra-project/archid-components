@@ -7,8 +7,7 @@ import {
 	type RESTPostAPIChatInputApplicationCommandsJSONBody
 } from 'discord-api-types/v10';
 import i18next, { type FlatNamespace } from 'i18next';
-import { translate } from './internal.js';
-import { loadedLocales } from './registry.js';
+import { getT, loadedLocales } from './registry.js';
 import type { LocaleKey, LocalePrefixKey } from './types.js';
 
 const DefaultLocale: LocaleString = 'en-US';
@@ -16,13 +15,13 @@ const DefaultLocale: LocaleString = 'en-US';
 /**
  * Whether the locale's own resources hold the key, ignoring the fallback chain (`es-419 → es-ES → en-US`).
  */
-function hasOwnValue(key: string, locale: LocaleString) {
-	return i18next.exists(key, { lng: locale, fallbackLng: [] } as Parameters<typeof i18next.exists>[1]);
+function hasOwnValue(key: string, locale: LocaleString): boolean {
+	return i18next.exists(key, { lng: locale, fallbackLng: [] });
 }
 
-function getDefaultValue(key: string): string {
+function getDefaultValue(key: LocaleKey): string {
 	if (!hasOwnValue(key, DefaultLocale)) throw new ReferenceError(`Missing ${DefaultLocale} key "${key}"`);
-	return translate(DefaultLocale, key);
+	return getT(DefaultLocale)(key);
 }
 
 /**
@@ -41,7 +40,7 @@ export function getLocalizations(key: LocaleKey, defaultValue: string = getDefau
 	for (const locale of loadedLocales) {
 		if (locale === DefaultLocale || !hasOwnValue(key, locale)) continue;
 
-		const value = translate(locale, key);
+		const value = getT(locale)(key);
 		if (value && value !== defaultValue) localizations[locale] = value;
 	}
 

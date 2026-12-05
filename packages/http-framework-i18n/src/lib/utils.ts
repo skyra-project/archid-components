@@ -1,6 +1,5 @@
 import type { NonNullObject } from '@sapphire/utilities';
 import type { APIInteraction, APIPingInteraction, LocaleString, LocalizationMap } from 'discord-api-types/v10';
-import { translate } from './internal.js';
 import { getLocalizations } from './localization.js';
 import { getT, loadedLocales } from './registry.js';
 import type { LocaleKey, LocalePrefixKey, LocaleTFunction } from './types.js';
@@ -39,7 +38,7 @@ export function getSupportedLanguageT(interaction: Interaction): LocaleTFunction
  */
 export function getLocalizedData(key: LocaleKey): LocalizedData {
 	if (!loadedLocales.has('en-US')) throw new TypeError('Could not find en-US');
-	const value = translate('en-US', key);
+	const value = getT('en-US')(key);
 	return { value, localizations: getLocalizations(key, value) };
 }
 

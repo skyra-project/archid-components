@@ -221,6 +221,8 @@ describe('types', () => {
 	test('GIVEN generated resource types THEN the helpers take the keys', () => {
 		expectTypeOf<'commands/automod:ruleName'>().toExtend<LocaleKey>();
 		expectTypeOf<'commands/automod:missing'>().not.toExtend<LocaleKey>();
+		// The helpers take no interpolation arguments:
+		expectTypeOf<'commands/automod:ruleShowContent'>().not.toExtend<LocaleKey>();
 
 		// Roots with both a `Name` and a `Description` key:
 		expectTypeOf<LocalePrefixKey>().toEqualTypeOf<

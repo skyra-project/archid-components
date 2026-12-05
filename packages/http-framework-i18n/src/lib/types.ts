@@ -1,4 +1,4 @@
-import type { DefaultNamespace, FlatNamespace, ParseKeys, TFunction } from 'i18next';
+import type { DefaultNamespace, FlatNamespace, ParseKeysWithoutVariables, TFunction } from 'i18next';
 
 export interface Value<T = string> {
 	value: T;
@@ -26,15 +26,16 @@ export type LocaleNamespaces = DefaultNamespace extends FlatNamespace
 	: readonly FlatNamespace[];
 
 /**
- * A key from any of the {@linkcode LocaleNamespaces}, such as `commands/shared:infoName`, or any string when i18next
- * has no resource types.
+ * A key from any of the {@linkcode LocaleNamespaces} whose value takes no interpolation arguments, such as
+ * `commands/shared:infoName`, as the helpers take for names, descriptions and choices. Any string when i18next has no
+ * resource types.
  *
  * @since 2.0.0
  */
 export type LocaleKey = DefaultNamespace extends FlatNamespace
-	? ParseKeys<LocaleNamespaces>
+	? ParseKeysWithoutVariables<LocaleNamespaces>
 	: // Without a typed default namespace, i18next would also take every namespace's keys without a prefix:
-		Extract<ParseKeys<LocaleNamespaces>, `${FlatNamespace}:${string}`>;
+		Extract<ParseKeysWithoutVariables<LocaleNamespaces>, `${FlatNamespace}:${string}`>;
 
 /**
  * The root of a pair of `${root}Name` and `${root}Description` keys, such as `commands/shared:info` for
