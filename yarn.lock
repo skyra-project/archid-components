@@ -2255,7 +2255,7 @@ __metadata:
   resolution: "@skyra/twitch-helpers@workspace:packages/twitch-helpers"
   dependencies:
     "@favware/cliff-jumper": "npm:^6.1.0"
-    "@sapphire/result": "npm:^3.0.0"
+    "@sapphire/result": "npm:^3.1.0"
     "@skyra/env-utilities": "workspace:^"
     "@skyra/safe-fetch": "workspace:^"
     "@vitest/coverage-v8": "npm:^5.1.2"
