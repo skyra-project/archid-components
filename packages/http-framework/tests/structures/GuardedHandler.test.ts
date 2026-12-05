@@ -1,6 +1,6 @@
 import { container, VirtualPath } from '@sapphire/pieces';
 import { InteractionResponseType, MessageFlags, PermissionFlagsBits, type APIMessageComponentButtonInteraction } from 'discord-api-types/v10';
-import { GuardedHandler, makeInteraction } from '../../src/index.js';
+import { GuardedHandler, HttpInteractionResponder, makeInteraction } from '../../src/index.js';
 import { makeResponse, MessageComponentButtonInteractionData } from '../shared.js';
 
 const GuildId = MessageComponentButtonInteractionData.guild_id!;
@@ -24,7 +24,7 @@ function run(handler: GuardedHandler<any>, content: unknown, overrides: Partial<
 	const data = { ...MessageComponentButtonInteractionData, ...overrides };
 	if (permissions !== undefined) data.member = { ...data.member!, permissions: permissions.toString() };
 
-	const interaction = makeInteraction(response, data);
+	const interaction = makeInteraction(new HttpInteractionResponder(response), data);
 	handler.run(interaction, content);
 	return { end, interaction };
 }
