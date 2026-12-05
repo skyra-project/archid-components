@@ -1,7 +1,7 @@
 import { spoiler } from '@discordjs/formatters';
-import { Option, err, none, ok, some } from '@sapphire/result';
+import { Option, err, none, ok, some, type AsyncResult } from '@sapphire/result';
 import { isNullish, isNullishOrEmpty } from '@sapphire/utilities';
-import { Json, safeFetch, type FetchResult } from '@skyra/safe-fetch';
+import { Json, safeFetch, type AsyncFetchResult, type FetchError } from '@skyra/safe-fetch';
 import he from 'he';
 import { RedditParseException } from './RedditParseException.js';
 import { BaseUrl } from './constants.js';
@@ -31,14 +31,13 @@ const FiveMinutes = 1000 * 60 * 5;
  * Fetches Reddit posts from a specified subreddit.
  * @param subreddit - The name of the subreddit to fetch posts from.
  * @param limit - The amount of posts to fetch, defaults to `30`
- * @returns A promise that resolves to the {@link RedditResponse} object containing the fetched posts.
+ * @returns An {@link AsyncResult} that resolves to the {@link RedditResponse} object containing the fetched posts.
  */
-export async function fetchRedditPosts(subreddit: string, limit = 30) {
+export function fetchRedditPosts(subreddit: string, limit = 30): AsyncFetchResult<CacheHit> {
 	const existing = cache.get(subreddit);
-	if (!isNullish(existing)) return ok(existing);
+	if (!isNullish(existing)) return ok(existing).toAsync();
 
-	const result = await getRequest<RedditResponse>(`r/${subreddit}/.json?limit=${limit}`);
-	return result.map((response) => handleResponse(subreddit, response));
+	return getRequest<RedditResponse>(`r/${subreddit}/.json?limit=${limit}`).map((response) => handleResponse(subreddit, response));
 }
 
 /**
@@ -56,17 +55,15 @@ export async function getRedditRedirectPostUrl(path: string) {
  * Fetches a Reddit post from a specified subreddit.
  * @param subreddit - The name of the subreddit this post belongs to.
  * @param key - The key of the post to fetch.
- * @returns A promise that resolves to the {@link RedditResponse} object contained the fetched post.
+ * @returns An {@link AsyncResult} that resolves to the {@link RedditResponse} object contained the fetched post.
  */
-export async function fetchRedditPost(subreddit: string, key: string) {
+export function fetchRedditPost(subreddit: string, key: string): AsyncResult<CacheHit, FetchError | RedditParseException> {
 	const cacheKey = `${subreddit}/${key}`;
 
 	const existing = cache.get(cacheKey);
-	if (!isNullish(existing)) return ok(existing);
+	if (!isNullish(existing)) return ok(existing).toAsync();
 
-	const result = await getRequest<RedditResponse[]>(`r/${subreddit}/comments/${key}.json`);
-
-	return result
+	return getRequest<RedditResponse[]>(`r/${subreddit}/comments/${key}.json`)
 		.mapInto((value) =>
 			parsePostResponse(value).match({
 				some: (parsed) => ok(parsed),
@@ -84,10 +81,14 @@ function parsePostResponse(response: RedditResponse[]): Option<RedditResponse> {
  * A tiny wrapper around {@link Json}({@link safeFetch}) that implements {@link fetchBearer} to set the proper headers
  * and adds the {@link BaseUrl} for the base path.
  * @param path The Reddit Path to fetch
- * @returns The response to the request
+ * @returns The response to the request. It rejects instead if {@link getHeaders} throws, such as when the credentials
+ * are not set.
  */
-export async function getRequest<T extends object>(path: string): Promise<FetchResult<T>> {
-	return Json<T>(safeFetch(`${BaseUrl}/${path}`, { headers: await getHeaders() }));
+export function getRequest<T extends object>(path: string): AsyncFetchResult<T> {
+	return ok<void, FetchError>()
+		.toAsync()
+		.map(() => getHeaders())
+		.andThen((headers) => Json<T>(safeFetch(`${BaseUrl}/${path}`, { headers })));
 }
 
 /**
