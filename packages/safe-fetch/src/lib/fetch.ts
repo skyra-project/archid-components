@@ -19,15 +19,7 @@ export function safeFetch(input: RequestInfo | URL, init?: RequestInit): AsyncFe
 }
 
 export function safeTimedFetch(input: RequestInfo | URL, ms: number, init?: Omit<RequestInit, 'signal'>): AsyncFetchResult<Response> {
-	return AsyncResult.from(async (): Promise<FetchResult<Response>> => {
-		const controller = new AbortController();
-		const timer = setTimeout(() => controller.abort(), ms);
-		try {
-			return await safeFetch(input, { ...init, signal: controller.signal });
-		} finally {
-			clearTimeout(timer);
-		}
-	});
+	return safeFetch(input, { ...init, signal: AbortSignal.timeout(ms) });
 }
 
 export function Text(result: Awaitable<FetchResult<Response>>): AsyncFetchResult<string> {
@@ -54,11 +46,14 @@ function fromFetchResult(result: Awaitable<FetchResult<Response>>): AsyncFetchRe
 	return AsyncResult.from<Response, FetchError>(result);
 }
 
+/**
+ * Whether the request was aborted, including by {@linkcode safeTimedFetch}'s timeout (a `TimeoutError`).
+ */
 export function isAbortError(error: Error): error is AbortError {
-	return error.name === 'AbortError';
+	return error.name === 'AbortError' || error.name === 'TimeoutError';
 }
 
-export type AbortError = Error & { name: 'AbortError' };
+export type AbortError = Error & { name: 'AbortError' | 'TimeoutError' };
 export type FetchError = HttpError | AbortError;
 export type FetchResult<T> = Result<T, FetchError>;
 export type AsyncFetchResult<T> = AsyncResult<T, FetchError>;
