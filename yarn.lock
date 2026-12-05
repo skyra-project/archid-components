@@ -2245,6 +2245,28 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@skyra/i18next-type-generator@workspace:packages/i18next-type-generator":
+  version: 0.0.0-use.local
+  resolution: "@skyra/i18next-type-generator@workspace:packages/i18next-type-generator"
+  dependencies:
+    "@favware/cliff-jumper": "npm:^6.1.0"
+    "@vitest/coverage-v8": "npm:^5.1.2"
+    i18next: "npm:^27.2.11"
+    prettier: "npm:^3.6.2"
+    tsdown: "npm:^0.23.8"
+    typescript: "npm:~7.0.2"
+    vite: "npm:^8.4.1"
+    vitest: "npm:^5.1.2"
+  peerDependencies:
+    prettier: ^3.0.0
+  peerDependenciesMeta:
+    prettier:
+      optional: true
+  bin:
+    i18next-type-generator: ./dist/esm/cli.js
+  languageName: unknown
+  linkType: soft
+
 "@skyra/influx-utilities@workspace:^, @skyra/influx-utilities@workspace:packages/influx-utilities":
   version: 0.0.0-use.local
   resolution: "@skyra/influx-utilities@workspace:packages/influx-utilities"

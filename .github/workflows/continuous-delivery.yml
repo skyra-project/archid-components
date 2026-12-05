@@ -20,6 +20,7 @@ jobs:
           - http-framework
           - http-framework-i18n
           - i18next-backend
+          - i18next-type-generator
           - influx-utilities
           - logger
           - reddit-helpers
