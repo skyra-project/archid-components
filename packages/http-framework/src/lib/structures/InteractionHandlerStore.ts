@@ -38,7 +38,9 @@ export class InteractionHandlerStore extends Store<InteractionHandler, 'interact
 		const result = await Result.fromAsync(() => handler.run(structure, parsed.content));
 		result
 			.inspect((value) => container.client.emit('interactionHandlerSuccess', context, value))
-			.inspectErr((error) => (container.client.emit('interactionHandlerError', error, context), handleError(response, error)));
+			.inspectErr(
+				(error) => (container.client.emit('interactionHandlerError', error, context), handleError(response, error, structure.replied))
+			);
 
 		container.client.emit('interactionHandlerFinish', context);
 		return response;

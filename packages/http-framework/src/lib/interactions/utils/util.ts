@@ -176,12 +176,13 @@ function wrapInteraction<T extends BaseInteractionType>(
  * message is sent back to Discord.
  * @param response The HTTP request we can response to.
  * @param error The error to handle.
+ * @param replied Whether the interaction's structure started a reply, which may still be streaming its files.
  * @returns The response object.
  */
-export function handleError(response: ServerResponse, error: unknown): ServerResponse {
+export function handleError(response: ServerResponse, error: unknown, replied = false): ServerResponse {
 	container.client.emit('error', error);
 
-	if (!container.client.httpReplyOnError || response.writableEnded || response.destroyed) return response;
+	if (!container.client.httpReplyOnError || replied || response.writableEnded || response.destroyed) return response;
 
 	response.statusCode = HttpCodes.InternalServerError;
 	return response.end(ErrorMessages.InternalError);

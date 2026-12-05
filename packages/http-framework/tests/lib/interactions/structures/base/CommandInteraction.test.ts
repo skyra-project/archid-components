@@ -76,6 +76,33 @@ describe('CommandInteraction', () => {
 			expect(response.writableEnded).toBe(true);
 		});
 
+		test('GIVEN reply with files that is not awaited THEN replied is true at once and a second reply resolves to Err', async () => {
+			const response = makeResponse();
+			const interaction = new ChatInputCommandInteraction(new HttpInteractionResponder(response), ChatInputApplicationCommandInteractionData);
+
+			const first = interaction.reply({ content: 'Hello with files', files: MultipleFilesData });
+			expect(interaction.replied).toBe(true);
+			expect(response.writableEnded).toBe(false);
+
+			expect((await interaction.reply(data)).unwrapErr()).toEqual(new Error(AlreadyRepliedMessage));
+			expect((await first).isOk()).toBe(true);
+			expect(response.writableEnded).toBe(true);
+		});
+
+		test('GIVEN reply with an ArrayBuffer file THEN sends its bytes', async () => {
+			const response = makeResponse();
+			const interaction = new ChatInputCommandInteraction(new HttpInteractionResponder(response), ChatInputApplicationCommandInteractionData);
+			const spy = vi.spyOn(response, 'write');
+
+			const bytes = Uint8Array.from([0xde, 0xad, 0xbe, 0xef]);
+			// Not in RawFile's type, but JavaScript callers pass it:
+			const file = { name: 'raw.bin', data: bytes.buffer as unknown as Uint8Array };
+			await interaction.reply({ content: 'Hello with an ArrayBuffer', files: [file] });
+
+			const joined = Buffer.concat(spy.mock.calls.map((calls) => Buffer.from(calls[0] as Uint8Array)));
+			expect(joined.includes(Buffer.from(bytes))).toBe(true);
+		});
+
 		test('GIVEN reply with empty files array THEN sends JSON', async () => {
 			const response = makeResponse();
 			const interaction = new ChatInputCommandInteraction(new HttpInteractionResponder(response), ChatInputApplicationCommandInteractionData);

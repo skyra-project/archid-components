@@ -68,7 +68,7 @@ export class CommandStore extends Store<Command, 'commands'> {
 		const result = await Result.fromAsync(() => this.#runCommandMethod(command, method, structure));
 		result
 			.inspect((value) => container.client.emit('commandSuccess', context, value))
-			.inspectErr((error) => (container.client.emit('commandError', error, context), handleError(response, error)));
+			.inspectErr((error) => (container.client.emit('commandError', error, context), handleError(response, error, structure.replied)));
 
 		container.client.emit('commandFinish', context);
 		return response;
@@ -109,7 +109,7 @@ export class CommandStore extends Store<Command, 'commands'> {
 		const result = await Result.fromAsync(() => command.autocompleteRun(structure, options));
 		result
 			.inspect((value) => container.client.emit('autocompleteSuccess', context, value))
-			.inspectErr((error) => (container.client.emit('autocompleteError', error, context), handleError(response, error)));
+			.inspectErr((error) => (container.client.emit('autocompleteError', error, context), handleError(response, error, structure.replied)));
 
 		container.client.emit('autocompleteFinish', context);
 		return response;
