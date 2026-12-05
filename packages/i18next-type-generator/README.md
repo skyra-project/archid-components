@@ -85,7 +85,7 @@ const watcher = watchTypes({ onWrite: ({ changed }) => changed && console.log('U
 watcher.close();
 ```
 
-`writeTypes` takes `check: true` to compare without writing. `watchTypes` takes `debounce` (100 ms), `onWrite` and `onError`; errors such as invalid JSON are reported and watching continues.
+`writeTypes` takes `check: true` to compare without writing; line endings are ignored, so a CRLF checkout is up to date. `watchTypes` takes `debounce` (100 ms), `onWrite` and `onError`. Errors such as invalid JSON, or a throwing `onWrite`, are reported and watching continues; an error from the file system watcher itself (such as the source being removed) stops it.
 
 #### Vite
 
@@ -121,5 +121,5 @@ i18next-type-generator --format "prettier --write"
 ```
 
 - The command runs in a shell from `cwd`, with the `node_modules/.bin` directories of `cwd` and its parents in `PATH`, so local binaries resolve from a library call too.
-- It gets the path of a temporary file next to the destination appended, so the formatter applies the configuration that applies to the destination. The file is removed afterwards.
+- It gets the path of a temporary file next to the destination appended, so the formatter applies the configuration that applies to the destination. The file is removed afterwards, and is written even with `--check`.
 - Its stdout is printed unless `quiet` (`--quiet`) is set. Its stderr is always printed, and a failure throws (exits with code 2) with it.

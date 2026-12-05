@@ -39,7 +39,7 @@ export interface TypeGeneratorOptions {
 	 * A command that formats the output, such as `'oxfmt'` or `'prettier --write'`. It runs in a shell from
 	 * {@linkcode cwd}, with the `node_modules/.bin` directories of `cwd` and its parents in `PATH`, and gets the path of
 	 * a file to format in place appended: a temporary file next to {@linkcode destination}, so the formatter applies the
-	 * same configuration.
+	 * same configuration. The temporary file (and the destination's directory, if missing) is written even when checking.
 	 *
 	 * @default undefined
 	 */
@@ -69,6 +69,8 @@ export interface TypeGeneratorOptions {
 export interface WriteTypesOptions extends TypeGeneratorOptions {
 	/**
 	 * Compare the generated types with {@linkcode TypeGeneratorOptions.destination} without writing them, such as in CI.
+	 * Line endings are ignored, so a checkout with CRLF line endings is up to date. A {@linkcode TypeGeneratorOptions.format}
+	 * command still writes its temporary file.
 	 *
 	 * @default false
 	 */
@@ -94,7 +96,11 @@ export interface WatchTypesOptions extends TypeGeneratorOptions {
 	/** Called after each regeneration. */
 	onWrite?: (result: WriteTypesResult) => void;
 
-	/** Called when a regeneration fails, such as for a file with invalid JSON. Watching continues. */
+	/**
+	 * Called when a regeneration fails, such as for a file with invalid JSON, or when {@linkcode onWrite} throws.
+	 * Watching continues, except after an error from the file system watcher itself (such as the source being removed),
+	 * which stops it.
+	 */
 	onError?: (error: unknown) => void;
 }
 
@@ -161,11 +167,20 @@ export async function generateTypes(options: TypeGeneratorOptions = {}): Promise
  * @returns The destination and whether it changed.
  */
 export async function writeTypes(options: WriteTypesOptions = {}): Promise<WriteTypesResult> {
+	return (await write(options, () => false))!;
+}
+
+/**
+ * {@linkcode writeTypes}, giving up without writing when `cancelled()` turns true while generating.
+ */
+async function write(options: WriteTypesOptions, cancelled: () => boolean): Promise<WriteTypesResult | null> {
 	const destination = resolve(options.cwd ?? process.cwd(), options.destination ?? DefaultDestination);
 	const generated = await generateTypes(options);
 	const existing = await readFile(destination, 'utf8').catch(() => null);
+	if (cancelled()) return null;
 
-	const changed = existing !== generated;
+	// A checkout with CRLF line endings (`core.autocrlf`) holds the same types:
+	const changed = existing === null || normalizeLineEndings(existing) !== normalizeLineEndings(generated);
 	if (changed && !options.check) {
 		await mkdir(dirname(destination), { recursive: true });
 		await writeFile(destination, generated, 'utf8');
@@ -181,24 +196,43 @@ export async function writeTypes(options: WriteTypesOptions = {}): Promise<Write
  * @returns A watcher to stop with `close()`.
  */
 export function watchTypes(options: WatchTypesOptions = {}): TypesWatcher {
-	const source = resolve(options.cwd ?? process.cwd(), options.source ?? DefaultSource);
-	const onError = options.onError ?? ((error: unknown) => process.emitWarning(error as Error));
+	const cwd = options.cwd ?? process.cwd();
+	const source = resolve(cwd, options.source ?? DefaultSource);
+	const destination = resolve(cwd, options.destination ?? DefaultDestination);
+	const warn = (error: unknown) => process.emitWarning(error instanceof Error ? error : String(error));
+	const onError = options.onError ?? warn;
 
+	let closed = false;
 	let timer: NodeJS.Timeout | null = null;
 	let running: Promise<void> = Promise.resolve();
 	const run = () => {
-		running = running.then(() => writeTypes(options).then((result) => options.onWrite?.(result), onError));
+		// Each step catches its own errors, so a throwing callback can't break the chain and stop the regenerations:
+		running = running
+			.then(async () => {
+				if (closed) return;
+				const result = await write(options, () => closed);
+				if (result) options.onWrite?.(result);
+			})
+			.catch((error: unknown) => {
+				if (!closed) onError(error);
+			})
+			.catch(warn);
 	};
 
-	const watcher: FSWatcher = watch(source, { recursive: true }, () => {
+	const watcher: FSWatcher = watch(source, { recursive: true }, (_event, filename) => {
+		// The destination and the format command's temporary files, if inside the source, would regenerate endlessly:
+		if (filename && isOwnFile(resolve(source, filename), destination)) return;
 		if (timer) clearTimeout(timer);
 		timer = setTimeout(run, options.debounce ?? 100);
 	});
-	watcher.on('error', onError);
+	watcher.on('error', (error) => {
+		if (!closed) onError(error);
+	});
 	run();
 
 	return {
 		close() {
+			closed = true;
 			if (timer) clearTimeout(timer);
 			watcher.close();
 		}
@@ -240,9 +274,7 @@ async function readNamespaces(source: string): Promise<Namespace[]> {
 async function format(code: string, destination: string, command: string | undefined, cwd: string, quiet: boolean): Promise<string> {
 	if (!command) return code;
 
-	// Next to the destination, so the formatter applies the same configuration, and with the same extension:
-	const extension = destination.endsWith('.d.ts') ? '.d.ts' : extname(destination);
-	const file = join(dirname(destination), `${basename(destination, extension)}.${randomBytes(4).toString('hex')}.tmp${extension}`);
+	const file = temporaryFile(destination);
 	await mkdir(dirname(file), { recursive: true });
 
 	try {
@@ -286,6 +318,35 @@ function localBinaries(cwd: string): string[] {
 
 function quote(path: string) {
 	return process.platform === 'win32' ? `"${path}"` : `'${path.replaceAll("'", `'\\''`)}'`;
+}
+
+function destinationExtension(destination: string) {
+	return destination.endsWith('.d.ts') ? '.d.ts' : extname(destination);
+}
+
+/**
+ * Next to the destination, so the formatter applies the same configuration, and with the same extension:
+ * `i18next.d.ts` gets `i18next.<random>.tmp.d.ts`.
+ */
+function temporaryFile(destination: string) {
+	const extension = destinationExtension(destination);
+	return join(dirname(destination), `${basename(destination, extension)}.${randomBytes(4).toString('hex')}.tmp${extension}`);
+}
+
+function isOwnFile(path: string, destination: string) {
+	if (path === destination) return true;
+	if (dirname(path) !== dirname(destination)) return false;
+
+	const extension = destinationExtension(destination);
+	return new RegExp(`^${escapeRegExp(basename(destination, extension))}\\.[\\da-f]{8}\\.tmp${escapeRegExp(extension)}$`).test(basename(path));
+}
+
+function escapeRegExp(text: string) {
+	return text.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function normalizeLineEndings(text: string) {
+	return text.replaceAll('\r\n', '\n');
 }
 
 function toPosix(path: string) {
