@@ -2165,11 +2165,6 @@ __metadata:
     typescript: "npm:~7.0.2"
     vite: "npm:^8.4.1"
     vitest: "npm:^5.1.2"
-  peerDependencies:
-    prettier: ^3.0.0
-  peerDependenciesMeta:
-    prettier:
-      optional: true
   bin:
     i18next-type-generator: ./dist/esm/cli.js
   languageName: unknown

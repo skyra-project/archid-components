@@ -26,14 +26,6 @@
 		"bump": "cliff-jumper",
 		"check-update": "cliff-jumper --dry-run"
 	},
-	"peerDependencies": {
-		"prettier": "^3.0.0"
-	},
-	"peerDependenciesMeta": {
-		"prettier": {
-			"optional": true
-		}
-	},
 	"devDependencies": {
 		"@favware/cliff-jumper": "^6.1.0",
 		"@vitest/coverage-v8": "^5.1.2",
