@@ -1919,7 +1919,7 @@ __metadata:
   resolution: "@skyra/weather-helpers@workspace:packages/weather-helpers"
   dependencies:
     "@favware/cliff-jumper": "npm:^6.0.0"
-    "@sapphire/result": "npm:^2.8.0"
+    "@sapphire/result": "npm:^3.1.0"
     "@sapphire/utilities": "npm:^3.18.2"
     "@skyra/safe-fetch": "workspace:^"
     "@types/he": "npm:^1.2.3"
