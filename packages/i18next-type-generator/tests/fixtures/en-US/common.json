@@ -1,0 +1,6 @@
+{
+	"greet": "Hello, {{name}}!",
+	"nested": {
+		"deep": "Deep"
+	}
+}

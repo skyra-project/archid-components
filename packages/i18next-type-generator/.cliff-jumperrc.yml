@@ -1,0 +1,10 @@
+name: i18next-type-generator
+org: skyra
+install: true
+packagePath: packages/i18next-type-generator
+identifierBase: false
+pushTag: true
+githubRelease: true
+githubReleaseLatest: true
+gitRepo: skyra-project/archid-components
+gitHostVariant: github

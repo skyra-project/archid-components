@@ -1,0 +1,7 @@
+{
+	"extends": "../../tsconfig.eslint.json",
+	"compilerOptions": {
+		"types": ["node", "vitest/globals"]
+	},
+	"include": ["src", "tests", "tsdown.config.ts"]
+}
