@@ -14,6 +14,8 @@ import { InteractionResponder } from './InteractionResponder.js';
  */
 export class HttpInteractionResponder extends InteractionResponder {
 	public readonly response: ServerResponse;
+	// A reply with files ends the response only once its body is streamed, so `writableEnded` alone is late:
+	#sending = false;
 
 	public constructor(response: ServerResponse) {
 		super();
@@ -21,22 +23,24 @@ export class HttpInteractionResponder extends InteractionResponder {
 	}
 
 	public get replied() {
-		return this.response.writableEnded;
+		return this.#sending || this.response.writableEnded;
 	}
 
 	public send(_interaction: InteractionResponder.Target, data: NonNullObject, files?: RawFile[]): Promise<void> {
 		const { response } = this;
-		if (response.writableEnded) throw new Error('Cannot send response, the request has already been replied.');
+		if (this.replied) throw new Error('Cannot send response, the request has already been replied.');
 		// A closed connection never emits `close` again, so waiting for it would never settle:
 		if (response.destroyed) throw new Error('Cannot send response, the connection was closed before the reply.');
 
+		this.#sending = true;
 		response.statusCode = HttpCodes.OK;
 
 		if (files?.length) {
 			const form = new FormData();
 
 			for (const [index, file] of files.entries()) {
-				const part = typeof file.data === 'object' ? Uint8Array.from(file.data) : String(file.data);
+				// `new Uint8Array` also takes an `ArrayBuffer`, which `Uint8Array.from` reads as empty:
+				const part = typeof file.data === 'object' ? new Uint8Array(file.data) : String(file.data);
 				form.append(file.key ?? `files[${index}]`, new Blob([part], { type: file.contentType }), file.name);
 			}
 

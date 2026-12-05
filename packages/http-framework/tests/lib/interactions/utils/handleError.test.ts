@@ -33,6 +33,16 @@ describe('handleError', () => {
 		expect(end).not.toHaveBeenCalled();
 	});
 
+	test('GIVEN a reply still streaming THEN leaves the response alone', () => {
+		const response = makeResponse();
+		const end = vi.spyOn(response, 'end');
+
+		handleError(response, new Error('failed while replying'), true);
+
+		expect(response.statusCode).not.toBe(500);
+		expect(end).not.toHaveBeenCalled();
+	});
+
 	test('GIVEN httpReplyOnError is false THEN leaves the response alone', () => {
 		const response = makeResponse();
 		const end = vi.spyOn(response, 'end');
