@@ -4,32 +4,58 @@ import type {
 	APIMessageComponentInteraction,
 	APIModalSubmitInteraction
 } from 'discord-api-types/v10';
-import type { ServerResponse } from 'node:http';
 import type { Command } from './structures/Command.js';
 import type { InteractionHandler } from './structures/InteractionHandler.js';
 
 export interface ClientEventCommandContext {
 	command: Command;
 	interaction: APIApplicationCommandInteraction;
-	response: ServerResponse;
+	/**
+	 * The structure the command runs with. Reply through it, as the command would.
+	 *
+	 * @since 3.0.0
+	 */
+	structure: Command.ApplicationCommandInteraction;
 }
 
 export interface ClientEventAutocompleteContext {
 	command: Command;
 	interaction: APIApplicationCommandAutocompleteInteraction;
-	response: ServerResponse;
+	/**
+	 * The structure the autocomplete runs with. Reply through it, as the command would.
+	 *
+	 * @since 3.0.0
+	 */
+	structure: Command.AutocompleteInteraction;
 }
 
 export interface ClientEventInteractionHandlerContext {
 	handler: InteractionHandler;
 	interaction: APIMessageComponentInteraction | APIModalSubmitInteraction;
-	response: ServerResponse;
+	/**
+	 * The structure the handler runs with. Reply through it, as the handler would.
+	 *
+	 * @since 3.0.0
+	 */
+	structure: InteractionHandler.Interaction;
 }
 
 export interface ClientEvents {
 	error: [error: unknown];
-	commandNameMissing: [interaction: APIApplicationCommandAutocompleteInteraction, response: ServerResponse];
-	commandNameUnknown: [interaction: APIApplicationCommandInteraction | APIApplicationCommandAutocompleteInteraction, response: ServerResponse];
+	/**
+	 * An autocomplete interaction without a command name, answered with 400. A listener may reply instead, but only by starting the reply synchronously, before any `await`: the
+	 * request is answered right after the listeners are called.
+	 */
+	commandNameMissing: [structure: Command.AutocompleteInteraction];
+	/**
+	 * A command or autocomplete interaction for an unknown command, answered with 501. A listener may reply instead, but only by starting the reply synchronously, before any `await`: the
+	 * request is answered right after the listeners are called.
+	 */
+	commandNameUnknown: [structure: Command.ApplicationCommandInteraction | Command.AutocompleteInteraction];
+	/**
+	 * A command whose subcommand or type has no method to run, answered with 501. A listener may reply instead, but only by starting the reply synchronously, before any `await`: the
+	 * request is answered right after the listeners are called.
+	 */
 	commandMethodUnknown: [context: ClientEventCommandContext];
 	commandRun: [context: ClientEventCommandContext];
 	commandSuccess: [context: ClientEventCommandContext, value: unknown];
@@ -39,8 +65,16 @@ export interface ClientEvents {
 	autocompleteSuccess: [context: ClientEventAutocompleteContext, value: unknown];
 	autocompleteError: [error: unknown, context: ClientEventAutocompleteContext];
 	autocompleteFinish: [context: ClientEventAutocompleteContext];
-	interactionHandlerNameInvalid: [interaction: APIMessageComponentInteraction | APIModalSubmitInteraction, response: ServerResponse];
-	interactionHandlerNameUnknown: [interaction: APIMessageComponentInteraction | APIModalSubmitInteraction, response: ServerResponse];
+	/**
+	 * A component or modal whose custom id the id parser can't read, answered with 400. A listener may reply instead, but only by starting the reply synchronously, before any `await`: the
+	 * request is answered right after the listeners are called.
+	 */
+	interactionHandlerNameInvalid: [structure: InteractionHandler.Interaction];
+	/**
+	 * A component or modal whose custom id names no handler, answered with 501. A listener may reply instead, but only by starting the reply synchronously, before any `await`: the
+	 * request is answered right after the listeners are called.
+	 */
+	interactionHandlerNameUnknown: [structure: InteractionHandler.Interaction];
 	interactionHandlerRun: [context: ClientEventInteractionHandlerContext];
 	interactionHandlerSuccess: [context: ClientEventInteractionHandlerContext, value: unknown];
 	interactionHandlerError: [error: unknown, context: ClientEventInteractionHandlerContext];

@@ -1,6 +1,6 @@
 import type { RawFile } from '@discordjs/rest';
 import { container } from '@sapphire/pieces';
-import { Result, err } from '@sapphire/result';
+import { AsyncResult, err } from '@sapphire/result';
 import { isNullish, isNullishOrEmpty, type NonNullObject } from '@sapphire/utilities';
 import {
 	Routes,
@@ -11,27 +11,27 @@ import {
 	type RESTGetAPIChannelResult,
 	type RESTGetAPIGuildResult
 } from 'discord-api-types/v10';
-import type { ServerResponse } from 'node:http';
-import { Readable, pipeline } from 'node:stream';
-import type { ReadableStream as WebReadableStream } from 'node:stream/web';
-import { HttpCodes } from '../../../../api/HttpCodes.js';
-import type { DiscordResult } from '../../../utils/util-types.js';
+import type { DiscordError, ReplyError } from '../../../utils/util-types.js';
 import { resultFromDiscord } from '../../../utils/util.js';
-import { Data, Response } from '../../common/symbols.js';
+import { Data, Responder } from '../../common/symbols.js';
+import type { InteractionResponder } from '../../responders/InteractionResponder.js';
 
 export type BaseInteractionType = Exclude<APIInteraction, APIPingInteraction>;
 
 export abstract class BaseInteraction<T extends BaseInteractionType = BaseInteractionType> {
 	protected readonly [Data]: T;
-	protected readonly [Response]: ServerResponse;
+	protected readonly [Responder]: InteractionResponder;
 
-	public constructor(response: ServerResponse, data: T) {
+	public constructor(responder: InteractionResponder, data: T) {
 		this[Data] = data;
-		this[Response] = response;
+		this[Responder] = responder;
 	}
 
+	/**
+	 * Whether the initial response was sent, or is being sent.
+	 */
 	public get replied() {
-		return this[Response].writableEnded;
+		return this[Responder].replied;
 	}
 
 	/**
@@ -228,8 +228,8 @@ export abstract class BaseInteraction<T extends BaseInteractionType = BaseIntera
 	 * @remarks **This requires REST to have a token.**
 	 * @seealso {@link channel}.
 	 */
-	public async fetchChannel(): Promise<Result.Err<Error> | DiscordResult<APIChannel>> {
-		if (isNullishOrEmpty(this.channel)) return err(new Error('The interaction was not sent from a channel'));
+	public fetchChannel(): AsyncResult<APIChannel, Error | DiscordError> {
+		if (isNullishOrEmpty(this.channel)) return err(new Error('The interaction was not sent from a channel')).toAsync();
 		return resultFromDiscord(container.rest.get(Routes.channel(this.channel.id)) as Promise<RESTGetAPIChannelResult>);
 	}
 
@@ -238,52 +238,17 @@ export abstract class BaseInteraction<T extends BaseInteractionType = BaseIntera
 	 * @returns The fetched channel.
 	 * @remarks **This requires REST to have a token.**
 	 */
-	public async fetchGuild(): Promise<Result.Err<Error> | DiscordResult<APIGuild>> {
-		if (isNullishOrEmpty(this.guildId)) return err(new Error('The interaction was not sent from a guild'));
+	public fetchGuild(): AsyncResult<APIGuild, Error | DiscordError> {
+		if (isNullishOrEmpty(this.guildId)) return err(new Error('The interaction was not sent from a guild')).toAsync();
 		return resultFromDiscord(container.rest.get(Routes.guild(this.guildId)) as Promise<RESTGetAPIGuildResult>);
 	}
 
-	protected _sendReply(data: NonNullObject, files?: RawFile[]) {
-		const response = this[Response];
-		if (response.writableEnded) throw new Error('Cannot send response, the request has already been replied.');
-
-		response.statusCode = HttpCodes.OK;
-
-		if (files?.length) {
-			const form = new FormData();
-
-			for (const [index, file] of files.entries()) {
-				let buf;
-				if (Buffer.isBuffer(file.data)) {
-					buf = file.data;
-				} else if (file.data instanceof ArrayBuffer) {
-					buf = Buffer.from(file.data);
-				} else {
-					buf = Buffer.from(String(file.data), 'utf8');
-				}
-
-				form.append(file.key ?? `files[${index}]`, new Blob([buf], { type: file.contentType }), file.name);
-			}
-
-			form.append('payload_json', new Blob([JSON.stringify(data)], { type: 'application/json' }));
-
-			// `Response` encodes the multipart body and its boundary, no dependency needed:
-			const encoded = new globalThis.Response(form);
-			response.setHeader('Content-Type', encoded.headers.get('Content-Type')!);
-
-			const readable = Readable.fromWeb(encoded.body! as WebReadableStream);
-			return new Promise<void>((resolve, reject) => {
-				response.on('close', resolve).on('error', reject);
-				pipeline(readable, response, (err) => {
-					if (err) return reject(err);
-				});
-			});
-		}
-
-		return new Promise<void>((resolve, reject) => {
-			response.on('close', resolve).on('error', reject);
-			response.end(JSON.stringify(data));
-		});
+	/**
+	 * Sends the initial response through the responder. The send starts synchronously, so `replied` is `true` as soon as
+	 * this returns; failures, including replying twice, resolve to `Err` instead of throwing.
+	 */
+	protected _sendReply(data: NonNullObject, files?: RawFile[]): AsyncResult<void, ReplyError> {
+		return AsyncResult.from<void, ReplyError>(() => this[Responder].send(this, data, files));
 	}
 }
 

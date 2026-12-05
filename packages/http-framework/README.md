@@ -101,6 +101,10 @@ await client.load();
 await client.listen({ port: 3000 });
 ```
 
+A bot that also connects to the gateway can share its REST (and its rate limits) by passing it as `rest`, such as `new Client({ rest: core.rest })` for a `@discordjs/core` client; interactions still arrive over HTTP only.
+
+With `replyMode: 'rest'`, replies go to Discord's interaction callback endpoint through that REST: once the router finds the command or handler, it answers Discord's HTTP request with 202 and runs it. Reply methods resolve to a `Result` in either mode, an `Err` when the reply failed.
+
 ### ApplicationCommandRegistry
 
 The `ApplicationCommandRegistry` is `@skyra/http-framework`'s centralized registry and uses [`@discordjs/rest`] to register them in Discord.
@@ -114,6 +118,8 @@ await client.registry.pushGlobalCommands();
 // Register all the guild-restricted commands:
 await client.registry.pushGuildRestrictedCommands();
 ```
+
+Before each registration the commands are checked against Discord's limits (name and description lengths, at most 25 options and choices, 8,000 characters per command counting each field at its longest localization); a command that breaks one throws instead of being sent. `validateCommand` and `getCommandSize` are exported for scripts.
 
 However, if you want to use the registry without the client, you can do so:
 

@@ -1,9 +1,9 @@
 import type { APIChannel, APIInteractionGuildMember, APIUser, InteractionType, LocaleString, Permissions, Snowflake } from 'discord-api-types/v10';
-import { ChatInputCommandInteraction, type BaseInteractionType, type InGuild } from '../../../../../src/index.js';
+import { type BaseInteractionType, ChatInputCommandInteraction, HttpInteractionResponder, type InGuild } from '../../../../../src/index.js';
 import { ChatInputApplicationCommandInteractionData, makeResponse } from '../../../../shared.js';
 
 describe('BaseInteraction', () => {
-	const instance = new ChatInputCommandInteraction(makeResponse(), ChatInputApplicationCommandInteractionData);
+	const instance = new ChatInputCommandInteraction(new HttpInteractionResponder(makeResponse()), ChatInputApplicationCommandInteractionData);
 
 	test('GIVEN replied THEN returns the raw data', () => {
 		expect<boolean>(instance.replied).toBe(false);
