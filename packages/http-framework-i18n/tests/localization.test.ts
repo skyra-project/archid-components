@@ -1,4 +1,4 @@
-import { ApplicationCommandOptionType, ApplicationCommandType, Locale } from 'discord-api-types/v10';
+import { ApplicationCommandOptionType, ApplicationCommandType, Locale, type LocaleString } from 'discord-api-types/v10';
 import { fileURLToPath } from 'node:url';
 import type { LocalizationMap } from 'discord-api-types/v10';
 import {
@@ -78,6 +78,17 @@ describe('helpers', () => {
 });
 
 describe('localizeCommand', () => {
+	test('GIVEN two choices whose values read the same key THEN throws', () => {
+		const data = {
+			name: 'automod',
+			options: [{ name: 'rule', type: ApplicationCommandOptionType.String, choices: ['new-lines', 'new_lines'] }]
+		};
+
+		expect(() => localizeCommand(data, 'commands/automod')).toThrowError(
+			new RangeError('The choices "new-lines" and "new_lines" of rule both read "commands/automod:optionsRuleChoicesNewLines"')
+		);
+	});
+
 	test('GIVEN command JSON with a group, a subcommand and choices THEN localizes every node', () => {
 		const data = {
 			name: 'automod',
@@ -192,6 +203,12 @@ describe('builder helpers', () => {
 		expect(builder.descriptionLocalizations).toEqual({ 'es-ES': 'Configura la moderación automática' });
 	});
 
+	test('GIVEN getLocalizedData with a key missing in en-US THEN throws', () => {
+		expect(() => getLocalizedData('commands/automod:missing' as LocaleKey)).toThrowError(
+			new ReferenceError('Missing en-US key "commands/automod:missing"')
+		);
+	});
+
 	test('GIVEN getLocalizedData with a translation equal to en-US THEN skips it', () => {
 		expect(getLocalizedData('commands/automod:ruleShowDescription')).toEqual({ value: 'Show a rule', localizations: {} });
 	});
@@ -232,6 +249,39 @@ describe('default locale', () => {
 		expect(() => getLocalizations('commands/automod:name')).toThrowError(new ReferenceError('Missing es-ES key "commands/automod:name"'));
 	});
 
+	test('GIVEN HFX_DEFAULT_LOCALE THEN localizeCommand localizes written names into it too', () => {
+		vi.stubEnv('HFX_DEFAULT_LOCALE', 'es-ES');
+		const data = {
+			name: 'auto-mod',
+			options: [
+				{
+					name: 'rule',
+					type: ApplicationCommandOptionType.SubcommandGroup,
+					options: [{ name: 'show', type: ApplicationCommandOptionType.Subcommand }]
+				}
+			]
+		};
+
+		const result = localizeCommand(data, 'commands/automod');
+		// es-ES has no `name` key, en-US's differs from the written name:
+		expect(result.name_localizations).toEqual({ 'en-US': 'automod' });
+		// The written name is English, so the default locale gets its own:
+		expect(result.options?.[0].name_localizations).toEqual({ 'es-ES': 'regla' });
+	});
+
+	test('GIVEN HFX_DEFAULT_LOCALE that was not loaded THEN init warns', async () => {
+		const warning = vi.spyOn(process, 'emitWarning').mockImplementation(() => {});
+		vi.stubEnv('HFX_DEFAULT_LOCALE', 'fr');
+		try {
+			await init({ defaultNS: 'commands/automod' });
+			expect(warning).toHaveBeenCalledWith('Missing default locale', expect.objectContaining({ code: 'MISSING_DEFAULT_LOCALE' }));
+		} finally {
+			warning.mockRestore();
+			vi.unstubAllEnvs();
+			await init({ defaultNS: 'commands/automod' });
+		}
+	});
+
 	test('GIVEN an HFX_DEFAULT_LOCALE Discord does not support THEN throws', () => {
 		vi.stubEnv('HFX_DEFAULT_LOCALE', 'xx-XX');
 		expect(() => getDefaultLocale()).toThrowError(new TypeError('HFX_DEFAULT_LOCALE must be a locale Discord supports, received "xx-XX"'));
@@ -242,6 +292,8 @@ describe('types', () => {
 	test('GIVEN generated resource types THEN t returns the value and requires the interpolation arguments', () => {
 		const t = getT('en-US');
 		expectTypeOf(t('commands/automod:ruleName')).toEqualTypeOf<'rule'>();
+		expectTypeOf(t.lng).toEqualTypeOf<LocaleString>();
+		expect(t.lng).toBe('en-US');
 		expect(t('commands/automod:ruleName')).toBe('rule');
 		expect(t('commands/automod:ruleShowContent', { rule: 'capitals' })).toBe('The rule capitals is enabled');
 

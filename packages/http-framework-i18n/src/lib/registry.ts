@@ -45,6 +45,13 @@ export function addFormatters(...formatters: readonly Formatter[]): void {
 
 export async function init(options?: InitOptions) {
 	const defaultLocale = getDefaultLocale();
+	if (!loadedLocales.has(defaultLocale)) {
+		process.emitWarning('Missing default locale', {
+			code: 'MISSING_DEFAULT_LOCALE',
+			detail: `'${defaultLocale}' was not loaded, so interactions that fall back to it will throw. Load it, or set HFX_DEFAULT_LOCALE to a loaded locale.`
+		});
+	}
+
 	await i18next.init({
 		backend: { paths: [...loadedPaths] },
 		ns: [...loadedNamespaces],
@@ -105,5 +112,6 @@ async function loadLocale(directory: string, ns: string) {
 const fixedCache = new Collection<LocaleString, LocaleTFunction>();
 export function getT(locale: LocaleString): LocaleTFunction {
 	if (!loadedLocales.has(locale)) throw new ReferenceError(`Invalid language (${locale})`);
-	return fixedCache.ensure(locale, () => getFixedT<LocaleNamespaces>(locale));
+	// `getFixedT` sets `lng` already, its types don't say so:
+	return fixedCache.ensure(locale, () => Object.assign(getFixedT<LocaleNamespaces>(locale), { lng: locale }));
 }

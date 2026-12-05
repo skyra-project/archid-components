@@ -1,3 +1,4 @@
+import type { LocaleString } from 'discord-api-types/v10';
 import type { DefaultNamespace, FlatNamespace, ParseKeysWithoutVariables, TFunction } from 'i18next';
 
 export interface Value<T = string> {
@@ -46,8 +47,8 @@ type _LocalePrefixKey<Key> = Key extends `${infer Root}Name` ? (`${Root}Descript
 
 /**
  * A `t` that takes a key from any of the {@linkcode LocaleNamespaces}, returning its value and requiring its
- * interpolation arguments.
+ * interpolation arguments, and holds its locale in `lng`.
  *
  * @since 2.0.0
  */
-export type LocaleTFunction = TFunction<LocaleNamespaces>;
+export type LocaleTFunction = TFunction<LocaleNamespaces> & { readonly lng: LocaleString };

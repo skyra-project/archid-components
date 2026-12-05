@@ -36,13 +36,20 @@ function getDefaultValue(key: LocaleKey): string {
  * @remarks This should be called **strictly** after loading the locales.
  */
 export function getLocalizations(key: LocaleKey, defaultValue: string = getDefaultValue(key)): LocalizationMap {
+	return collectLocalizations(key, defaultValue, getDefaultLocale());
+}
+
+/**
+ * The localizations of a key: every loaded locale but `skip` whose own resources hold a non-empty string other than
+ * `base`.
+ */
+function collectLocalizations(key: LocaleKey, base: string, skip: LocaleString | null): LocalizationMap {
 	const localizations: LocalizationMap = {};
-	const defaultLocale = getDefaultLocale();
 	for (const locale of loadedLocales) {
-		if (locale === defaultLocale || !hasOwnValue(key, locale)) continue;
+		if (locale === skip || !hasOwnValue(key, locale)) continue;
 
 		const value = getT(locale)(key);
-		if (value && value !== defaultValue) localizations[locale] = value;
+		if (value && value !== base) localizations[locale] = value;
 	}
 
 	return localizations;
@@ -95,8 +102,10 @@ export function localizeChoice<V extends string | number>(key: LocaleKey, value:
 
 /**
  * Localizes chat input command JSON from a namespace, filling every `name_localizations`, `description`,
- * `description_localizations` and choice name, filtered as in {@linkcode getLocalizations}. Names stay as written;
- * descriptions and choice names are read from the default locale.
+ * `description_localizations` and choice name, filtered as in {@linkcode getLocalizations}. Names stay as written, and
+ * every locale whose `Name` key differs from the written name gets it as a localization, the default locale included;
+ * descriptions and choice names are read from the default locale. Two choices of an option whose values give the same
+ * key throw.
  *
  * Keys, relative to `${namespace}:`, unless {@linkcode LocalizeCommandOptions.key} changes them:
  *
@@ -133,12 +142,22 @@ function localizeOption(option: LocalizableOption, parents: readonly string[], n
 	const base = key(option, path);
 	const { choices, options: children, ...rest } = option;
 
+	const choiceKeys = new Map<string, string | number>();
+	const choiceKey = (value: string | number) => {
+		const choice = `${namespace}:${base}Choices${pascalCase(String(value))}`;
+		const previous = choiceKeys.get(choice);
+		if (previous !== undefined) {
+			throw new RangeError(`The choices ${JSON.stringify(previous)} and ${JSON.stringify(value)} of ${path.join(' ')} both read "${choice}"`);
+		}
+
+		choiceKeys.set(choice, value);
+		return choice as LocaleKey;
+	};
+
 	return {
 		...rest,
 		...localizeNode(option, base, namespace),
-		...(choices && {
-			choices: choices.map((value) => localizeChoice(`${namespace}:${base}Choices${pascalCase(String(value))}` as LocaleKey, value))
-		}),
+		...(choices && { choices: choices.map((value) => localizeChoice(choiceKey(value), value)) }),
 		...(children && { options: children.map((child) => localizeOption(child, path, namespace, key)) })
 	} as APIApplicationCommandOption;
 }
@@ -147,7 +166,8 @@ function localizeNode(node: { name: string }, base: string, namespace: string) {
 	const field = (suffix: 'Name' | 'Description') => `${namespace}:${base ? `${base}${suffix}` : suffix.toLowerCase()}` as LocaleKey;
 	return {
 		name: node.name,
-		name_localizations: hasOwnValue(field('Name'), getDefaultLocale()) ? getLocalizations(field('Name'), node.name) : {},
+		// The name is the written one, not the default locale's, so the default locale may need a localization too:
+		name_localizations: collectLocalizations(field('Name'), node.name, null),
 		...localizeDescription(field('Description'))
 	};
 }

@@ -1,6 +1,6 @@
 import type { NonNullObject } from '@sapphire/utilities';
 import type { APIInteraction, APIPingInteraction, LocaleString, LocalizationMap } from 'discord-api-types/v10';
-import { getLocalizations } from './localization.js';
+import { localizeName } from './localization.js';
 import { getDefaultLocale, getT, loadedLocales } from './registry.js';
 import type { LocaleKey, LocalePrefixKey, LocaleTFunction } from './types.js';
 
@@ -34,13 +34,14 @@ export function getSupportedLanguageT(interaction: Interaction): LocaleTFunction
  * @param key The key to get the localizations from.
  * @returns The default locale's value, and the localizations filtered as in {@linkcode getLocalizations}: no entry for
  * the default locale, and none for a locale whose string is missing, empty, or equal to the default locale's.
+ * @throws {ReferenceError} When the default locale lacks the key.
  * @remarks This should be called **strictly** after loading the locales.
  */
 export function getLocalizedData(key: LocaleKey): LocalizedData {
 	const locale = getDefaultLocale();
 	if (!loadedLocales.has(locale)) throw new TypeError(`Could not find ${locale}`);
-	const value = getT(locale)(key);
-	return { value, localizations: getLocalizations(key, value) };
+	const { name: value, name_localizations: localizations } = localizeName(key);
+	return { value, localizations };
 }
 
 /**
