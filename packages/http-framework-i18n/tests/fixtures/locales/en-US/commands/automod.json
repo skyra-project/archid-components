@@ -1,0 +1,13 @@
+{
+	"name": "automod",
+	"description": "Configure the automatic moderation",
+	"ruleName": "rule",
+	"ruleDescription": "Manage the rules",
+	"ruleShowName": "show",
+	"ruleShowDescription": "Show a rule",
+	"optionsRuleName": "rule",
+	"optionsRuleDescription": "The rule",
+	"optionsRuleChoicesCapitals": "Capitals",
+	"optionsRuleChoicesNewLines": "New lines",
+	"ruleShowContent": "The rule {{rule}} is enabled"
+}

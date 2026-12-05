@@ -1,16 +1,32 @@
 import { Collection } from '@discordjs/collection';
 import { Backend } from '@skyra/i18next-backend';
 import { Locale, type LocaleString } from 'discord-api-types/v10';
-import i18next, { getFixedT, type InitOptions, type TFunction } from 'i18next';
+import i18next, { getFixedT, type InitOptions } from 'i18next';
 import type { PathLike } from 'node:fs';
 import { opendir } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { LocaleNamespaces, LocaleTFunction } from './types.js';
 
 i18next.use(Backend);
 
 export const supportedLanguages = new Set(Object.values(Locale)) as ReadonlySet<LocaleString>;
 export function isSupportedDiscordLocale(language: string): language is LocaleString {
 	return supportedLanguages.has(language as LocaleString);
+}
+
+/**
+ * Gets the default locale: the one command names and descriptions are written in, and the one every locale, as well as
+ * any unsupported one, falls back to. It is `HFX_DEFAULT_LOCALE`, read on every call so an `.env` file loaded after
+ * importing this package applies, or `en-US`.
+ *
+ * @since 2.0.0
+ * @throws {TypeError} When `HFX_DEFAULT_LOCALE` is not a locale Discord supports.
+ */
+export function getDefaultLocale(): LocaleString {
+	const locale = process.env.HFX_DEFAULT_LOCALE;
+	if (!locale) return 'en-US';
+	if (isSupportedDiscordLocale(locale)) return locale;
+	throw new TypeError(`HFX_DEFAULT_LOCALE must be a locale Discord supports, received "${locale}"`);
 }
 
 export const loadedLocales = new Set<LocaleString>();
@@ -28,15 +44,23 @@ export function addFormatters(...formatters: readonly Formatter[]): void {
 }
 
 export async function init(options?: InitOptions) {
+	const defaultLocale = getDefaultLocale();
+	if (!loadedLocales.has(defaultLocale)) {
+		process.emitWarning('Missing default locale', {
+			code: 'MISSING_DEFAULT_LOCALE',
+			detail: `'${defaultLocale}' was not loaded, so interactions that fall back to it will throw. Load it, or set HFX_DEFAULT_LOCALE to a loaded locale.`
+		});
+	}
+
 	await i18next.init({
 		backend: { paths: [...loadedPaths] },
 		ns: [...loadedNamespaces],
 		preload: [...loadedLocales],
-		initImmediate: false,
+		initAsync: false,
 		ignoreJSONStructure: false,
 		fallbackLng: {
-			'es-419': ['es-ES', 'en-US'],
-			default: ['en-US']
+			'es-419': [...new Set(['es-ES', defaultLocale])],
+			default: [defaultLocale]
 		},
 		...options,
 		interpolation: {
@@ -85,8 +109,9 @@ async function loadLocale(directory: string, ns: string) {
 	}
 }
 
-const fixedCache = new Collection<LocaleString, TFunction>();
-export function getT(locale: LocaleString): TFunction<'translation', undefined, 'translation'> {
+const fixedCache = new Collection<LocaleString, LocaleTFunction>();
+export function getT(locale: LocaleString): LocaleTFunction {
 	if (!loadedLocales.has(locale)) throw new ReferenceError(`Invalid language (${locale})`);
-	return fixedCache.ensure(locale, () => getFixedT(locale));
+	// `getFixedT` sets `lng` already, its types don't say so:
+	return fixedCache.ensure(locale, () => Object.assign(getFixedT<LocaleNamespaces>(locale), { lng: locale }));
 }
