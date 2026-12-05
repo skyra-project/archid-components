@@ -223,4 +223,80 @@ describe('Client', () => {
 			expect(events).toEqual(expected);
 		});
 	});
+
+	describe('replyMode rest', () => {
+		const chatInput = (name: string) =>
+			({ ...ChatInputApplicationCommandInteractionData, data: { ...ChatInputApplicationCommandInteractionData.data, name } }) as APIInteraction;
+		const callback = `/interactions/${ChatInputApplicationCommandInteractionData.id}/${ChatInputApplicationCommandInteractionData.token}/callback`;
+		const replies: unknown[] = [];
+
+		@RegisterCommand({ name: 'greet', description: 'Replies through the callback' })
+		class GreetCommand extends Command {
+			public override async chatInputRun(interaction: Command.ChatInputInteraction) {
+				replies.push(await interaction.reply({ content: 'Hello' }));
+			}
+		}
+
+		function makeRestClient(post: (...args: unknown[]) => Promise<unknown>) {
+			const rest = { setToken: vi.fn(), post: vi.fn(post) };
+			const client = new TestClient({ clientId: '1', rest: rest as unknown as REST, replyMode: 'rest' });
+			return { client, post: rest.post };
+		}
+
+		beforeAll(async () => {
+			new Client({ clientId: '1' });
+			await container.stores.get('commands').loadPiece({ name: 'greet', piece: GreetCommand });
+			await container.stores.get('commands').loadAll();
+		});
+
+		beforeEach(() => {
+			replies.length = 0;
+		});
+
+		test('GIVEN a known command THEN answers 202 without a body and replies through the callback', async () => {
+			const { client, post } = makeRestClient(() => Promise.resolve(undefined));
+			const response = new FakeResponse();
+			await client.handle(chatInput('greet'), response);
+
+			expect(response.statusCode).toBe(202);
+			expect(response.body).toBeUndefined();
+			expect(response.writableEnded).toBe(true);
+			expect(post).toHaveBeenCalledExactlyOnceWith(callback, {
+				body: { type: InteractionResponseType.ChannelMessageWithSource, data: { content: 'Hello' } },
+				files: undefined,
+				auth: false
+			});
+			expect(replies).toHaveLength(1);
+			expect((replies[0] as { isOk(): boolean }).isOk()).toBe(true);
+		});
+
+		test('GIVEN the callback fails THEN the reply resolves to Err with the error', async () => {
+			const error = new Error('Unknown interaction');
+			const { client } = makeRestClient(() => Promise.reject(error));
+			await client.handle(chatInput('greet'), new FakeResponse());
+
+			expect((replies[0] as { unwrapErr(): unknown }).unwrapErr()).toBe(error);
+		});
+
+		test('GIVEN an unknown command THEN answers 501 over HTTP and posts nothing', async () => {
+			const { client, post } = makeRestClient(() => Promise.resolve(undefined));
+			client.on('commandNameUnknown', () => {});
+			const response = new FakeResponse();
+			await client.handle(chatInput('missing'), response);
+
+			expect(response.statusCode).toBe(501);
+			expect(JSON.parse(response.body!)).toEqual({ message: 'Unknown command name' });
+			expect(post).not.toHaveBeenCalled();
+		});
+
+		test('GIVEN a PING THEN answers PONG over HTTP', async () => {
+			const { client, post } = makeRestClient(() => Promise.resolve(undefined));
+			const response = new FakeResponse();
+			await client.handle({ type: 1 } as APIInteraction, response);
+
+			expect(response.statusCode).toBe(200);
+			expect(JSON.parse(response.body!)).toEqual({ type: 1 });
+			expect(post).not.toHaveBeenCalled();
+		});
+	});
 });

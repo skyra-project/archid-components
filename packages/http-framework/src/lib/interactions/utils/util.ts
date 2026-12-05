@@ -27,6 +27,7 @@ import {
 	type BaseInteractionType
 } from '../structures/interactions/index.js';
 import { HttpInteractionResponder } from '../structures/responders/HttpInteractionResponder.js';
+import { RestInteractionResponder } from '../structures/responders/RestInteractionResponder.js';
 import type { InteractionResponder } from '../structures/responders/InteractionResponder.js';
 import type { DiscordError } from './util-types.js';
 
@@ -99,14 +100,24 @@ export type TransformRaw<T extends BaseInteractionType> = T extends Autocomplete
 											: never;
 
 /**
- * Wraps a routed interaction for its handler, or answers the request when its type has no structure.
+ * Wraps a routed interaction for its handler, or answers the request when its type has no structure. With
+ * `replyMode: 'rest'` the structure replies through the callback endpoint, and the request is answered 202 here.
  *
- * @param response The HTTP request to answer if the interaction can't be wrapped.
+ * @param response The HTTP request.
  * @param interaction The raw interaction.
- * @returns The structure, or `null` if the request was answered.
+ * @returns The structure, or `null` if the request was answered with an error.
  */
 export function acceptInteraction<T extends BaseInteractionType>(response: ServerResponse, interaction: T): TransformRaw<T> | null {
-	return wrapInteraction(new HttpInteractionResponder(response), response, interaction);
+	if (container.client.replyMode === 'http') return wrapInteraction(new HttpInteractionResponder(response), response, interaction);
+
+	const structure = wrapInteraction(new RestInteractionResponder(), response, interaction);
+	if (structure !== null) {
+		response.statusCode = HttpCodes.Accepted;
+		response.removeHeader('Content-Type');
+		response.end();
+	}
+
+	return structure;
 }
 
 /**
