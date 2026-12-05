@@ -1,4 +1,10 @@
-import type { TwitchEventSubTypes, TwitchHelixBroadcasterType, TwitchHelixUserType } from './enums.js';
+import type {
+	TwitchEventSubMessageType,
+	TwitchEventSubRevocationStatus,
+	TwitchEventSubTypes,
+	TwitchHelixBroadcasterType,
+	TwitchHelixUserType
+} from './enums.js';
 
 export interface TwitchHelixResponse<T> {
 	data: T[];
@@ -153,3 +159,43 @@ export interface TwitchHelixBearerToken {
 	expiresAt: number;
 	token: string;
 }
+
+/**
+ * The headers of an EventSub request: Node.js' `IncomingHttpHeaders` (lowercase names) or a Fetch API `Headers`.
+ */
+export type TwitchEventSubHeaders = globalThis.Headers | Readonly<Record<string, string | readonly string[] | undefined>>;
+
+export interface TwitchEventSubMessageBase {
+	/** The `Twitch-Eventsub-Message-Id` header, which callers should use to discard duplicate messages. */
+	id: string;
+	/** The `Twitch-Eventsub-Message-Timestamp` header. */
+	timestamp: Date;
+}
+
+export interface TwitchEventSubNotificationMessage<T = object> extends TwitchEventSubMessageBase {
+	type: TwitchEventSubMessageType.Notification;
+	subscription: TwitchEventSubResult;
+	event: TwitchEventSubEvent<T>;
+}
+
+export interface TwitchEventSubWebhookCallbackVerificationMessage extends TwitchEventSubMessageBase {
+	type: TwitchEventSubMessageType.WebhookCallbackVerification;
+	subscription: TwitchEventSubResult;
+	/** The value to answer with, as `text/plain` and status 200, to confirm the subscription. */
+	challenge: string;
+}
+
+export interface TwitchEventSubRevocationMessage extends TwitchEventSubMessageBase {
+	type: TwitchEventSubMessageType.Revocation;
+	subscription: TwitchEventSubRevokedSubscription;
+}
+
+export type TwitchEventSubRevokedSubscription = Omit<TwitchEventSubResult, 'status'> & {
+	/** Why Twitch revoked the subscription. */
+	status: TwitchEventSubRevocationStatus;
+};
+
+export type TwitchEventSubMessage<T = object> =
+	| TwitchEventSubNotificationMessage<T>
+	| TwitchEventSubWebhookCallbackVerificationMessage
+	| TwitchEventSubRevocationMessage;

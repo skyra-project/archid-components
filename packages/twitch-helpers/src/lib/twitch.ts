@@ -1,9 +1,10 @@
-import { none, some, type Option } from '@sapphire/result';
-import { Json, safeFetch, type FetchResult } from '@skyra/safe-fetch';
+import { none, ok, some, type Option } from '@sapphire/result';
+import { Json, safeFetch, type AsyncFetchResult, type FetchError } from '@skyra/safe-fetch';
 import { createHmac, type BinaryLike } from 'node:crypto';
 import { URL } from 'node:url';
 import { BaseUrlHelix } from './constants.js';
 import { TwitchEventSubTypes } from './enums.js';
+import { isSignatureEqual } from './signature.js';
 import type {
 	TwitchEventSubResult,
 	TwitchFetchUsersParameters,
@@ -32,7 +33,7 @@ let BearerToken: Option<TwitchHelixBearerToken> = none;
  * @param params An object with lists of Twitch User IDs and/or Twitch User Logins.
  * @returns The Twitch user data for every provided ID and/or login that matches a valid user.
  */
-export async function fetchUsers({ ids = [], logins = [] }: TwitchFetchUsersParameters = { ids: [], logins: [] }) {
+export function fetchUsers({ ids = [], logins = [] }: TwitchFetchUsersParameters = { ids: [], logins: [] }) {
 	const search: string[] = [];
 	for (const id of ids) search.push(`id=${encodeURIComponent(id)}`);
 	for (const login of logins) search.push(`login=${encodeURIComponent(login)}`);
@@ -72,51 +73,48 @@ export async function fetchStream(streamerId: string): Promise<TwitchHelixStream
  *
  * @param followerId The Twitch User ID of the user of whom you want to check if they are following {@link streamerId}.
  * @param streamerId The Twitch User ID of the user of whom you want to check if they are followed by {@link followerId}.
- * @returns A {@link FetchResult} that contains the object with details of whether {@link followerId} follows {@link streamerId}
+ * @returns An {@link AsyncFetchResult} that contains the object with details of whether {@link followerId} follows {@link streamerId}
  */
-export async function fetchUserFollowage(followerId: string, streamerId: string) {
+export function fetchUserFollowage(followerId: string, streamerId: string) {
 	return getRequest<TwitchHelixResponse<TwitchHelixUserFollowsResult> & { total: number }>(
 		`users/follows?from_id=${followerId}&to_id=${streamerId}`
 	);
 }
 
 /**
- * This method can be used to verify the Twitch signature when receiving an event sub request.
- * @param algorithm The algorithm to use
- * @param signature The signature to verify
- * @param data The data to verify
- * @returns Whether or not the signature is valid
+ * Verifies the HMAC signature of an EventSub request, comparing it in constant time.
+ *
+ * @remarks Prefer {@link verifyEventSubMessage}, which also checks the headers, rejects messages older than 10
+ * minutes, and parses the body. This function only checks the signature.
+ * @param algorithm The algorithm, the part of `Twitch-Eventsub-Message-Signature` before `=` (always `sha256`).
+ * @param signature The hex signature, the part of `Twitch-Eventsub-Message-Signature` after `=`.
+ * @param data The message id, the timestamp and the raw body, concatenated.
+ * @returns Whether the signature is valid; `false` for an unknown algorithm or a signature that is not hex or has the
+ * wrong length.
  *
  * @example
  * ```typescript
- * // Grab the headers that we need to use for verification
- * const twitchEventSubMessageSignature = request.headers['twitch-eventsub-message-signature'];
- * const twitchEventSubMessageId = request.headers['twitch-eventsub-message-id'];
- * const twitchEventSubMessageTimestamp = request.headers['twitch-eventsub-message-timestamp'];
+ * const id = request.headers['twitch-eventsub-message-id'];
+ * const timestamp = request.headers['twitch-eventsub-message-timestamp'];
+ * const [algorithm, signature] = request.headers['twitch-eventsub-message-signature'].split('=', 2);
  *
- * // If there is no body then tell Twitch they are sending malformed data
- * if (!isObject(request.body)) return response.badRequest('Malformed data received');
- *
- * // If any of the headers is missing tell Twitch they are sending invalid data
- * if (!twitchEventSubMessageSignature || !twitchEventSubMessageId || !twitchEventSubMessageTimestamp) {
- *  return response.badRequest('Missing required Twitch Eventsub headers');
- * }
- *
- * // Construct the verification signature
- * const twitchEventSubMessage = twitchEventSubMessageId + twitchEventSubMessageTimestamp + JSON.stringify(request.body);
- *
- * // Split the algorithm from the signature
- * const [algorithm, signature] = twitchEventSubMessageSignature.toString().split('=', 2);
- *
- * // Verify the signature
- * if (!twitch.checkSignature(algorithm, signature, twitchEventSubMessage)) {
- * 	return response.forbidden('Invalid Hub signature');
+ * // Sign the body exactly as received; `JSON.stringify` of the parsed body may not match:
+ * if (!checkSignature(algorithm, signature, id + timestamp + (await request.readBodyText()))) {
+ * 	return response.forbidden('Invalid signature');
  * }
  * ```
  */
 export function checkSignature(algorithm: string, signature: string, data: BinaryLike) {
-	const hash = createHmac(algorithm, getRequiredEventSubSecret()).update(data).digest('hex');
-	return hash === signature;
+	const secret = getRequiredEventSubSecret();
+
+	let digest: Buffer;
+	try {
+		digest = createHmac(algorithm, secret).update(data).digest();
+	} catch {
+		return false;
+	}
+
+	return isSignatureEqual(digest, signature);
 }
 
 /**
@@ -172,7 +170,7 @@ export async function removeEventSubscription(subscriptionId: string): Promise<v
  *
  * @returns The current subscriptions
  */
-export async function getCurrentTwitchSubscriptions(): Promise<FetchResult<TwitchHelixResponse<TwitchEventSubResult>>> {
+export function getCurrentTwitchSubscriptions(): AsyncFetchResult<TwitchHelixResponse<TwitchEventSubResult>> {
 	return getRequest<TwitchHelixResponse<TwitchEventSubResult>>('eventsub/subscriptions');
 }
 
@@ -180,10 +178,14 @@ export async function getCurrentTwitchSubscriptions(): Promise<FetchResult<Twitc
  * A tiny wrapper around {@link Json}({@link safeFetch}) that implements {@link fetchBearer} to set the proper headers
  * and adds the {@link BaseUrlHelix} for the base path.
  * @param path The Twitch Path to fetch
- * @returns The response to the request
+ * @returns The response to the request. It rejects instead if {@link getHeaders} throws, such as when the client
+ * credentials are not set.
  */
-export async function getRequest<T extends object>(path: string): Promise<FetchResult<T>> {
-	return Json<T>(safeFetch(`${BaseUrlHelix}/${path}`, { headers: await getHeaders() }));
+export function getRequest<T extends object>(path: string): AsyncFetchResult<T> {
+	return ok<void, FetchError>()
+		.toAsync()
+		.map(() => getHeaders())
+		.andThen((headers) => Json<T>(safeFetch(`${BaseUrlHelix}/${path}`, { headers })));
 }
 
 /**
