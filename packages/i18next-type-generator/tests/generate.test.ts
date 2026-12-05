@@ -155,6 +155,15 @@ describe('writeTypes', () => {
 		expect((await writeTypes(options())).changed).toBe(false);
 	});
 
+	test('GIVEN a destination with CRLF line endings THEN reports no change', async () => {
+		await writeTypes(options());
+		const path = join(directory, 'types', 'i18next.d.ts');
+		await writeFile(path, (await readFile(path, 'utf8')).replaceAll('\n', '\r\n'));
+
+		expect((await writeTypes({ ...options(), check: true })).changed).toBe(false);
+		expect((await writeTypes(options())).changed).toBe(false);
+	});
+
 	test('GIVEN check THEN reports the change without writing', async () => {
 		const result = await writeTypes({ ...options(), check: true });
 		expect(result.changed).toBe(true);
@@ -215,6 +224,61 @@ describe('watchTypes', () => {
 
 			await writeFile(join(directory, 'locales', 'common.json'), '{ "hello": "Hey" }');
 			await waitFor(async () => expect(await read()).toContain('"hello": "Hey"'));
+		} finally {
+			watcher.close();
+		}
+	});
+
+	test('GIVEN an onWrite that throws THEN reports it and keeps watching', async () => {
+		const errors: unknown[] = [];
+		const watcher = watchTypes({
+			cwd: directory,
+			source: 'locales',
+			destination: 'i18next.d.ts',
+			debounce: 10,
+			onWrite: () => {
+				throw new Error('onWrite failed');
+			},
+			onError: (error) => errors.push(error)
+		});
+
+		try {
+			await waitFor(() => expect(errors).toEqual([new Error('onWrite failed')]));
+
+			await writeFile(join(directory, 'locales', 'common.json'), '{ "hello": "Hi" }');
+			await waitFor(async () => expect(await read()).toContain('"hello": "Hi"'));
+		} finally {
+			watcher.close();
+		}
+	});
+
+	test('GIVEN close THEN a pending regeneration does not write', async () => {
+		const watcher = watchTypes({ cwd: directory, source: 'locales', destination: 'i18next.d.ts', debounce: 10 });
+		await waitFor(async () => expect(await read()).toContain('"hello": "Hello"'));
+
+		await writeFile(join(directory, 'locales', 'common.json'), '{ "hello": "Hi" }');
+		watcher.close();
+
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		expect(await read()).toContain('"hello": "Hello"');
+	});
+
+	test('GIVEN a destination and a format command inside the source THEN does not regenerate endlessly', async () => {
+		const writes: WriteTypesResult[] = [];
+		const watcher = watchTypes({
+			cwd: directory,
+			source: 'locales',
+			destination: 'locales/i18next.d.ts',
+			format: formatter,
+			quiet: true,
+			debounce: 10,
+			onWrite: (result) => writes.push(result)
+		});
+
+		try {
+			await waitFor(() => expect(writes).toHaveLength(1));
+			await new Promise((resolve) => setTimeout(resolve, 500));
+			expect(writes).toHaveLength(1);
 		} finally {
 			watcher.close();
 		}
