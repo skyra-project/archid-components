@@ -1,8 +1,8 @@
 import type { REST } from '@discordjs/rest';
 import { InteractionResponseType, MessageFlags, type APIInteraction } from 'discord-api-types/v10';
 import type { ServerResponse } from 'node:http';
-import { EventEmitter } from 'node:events';
-import { Client, Command, InteractionHandler, RegisterCommand, container } from '../src/index.js';
+import { Writable } from 'node:stream';
+import { ChatInputCommandInteraction, Client, Command, InteractionHandler, RegisterCommand, container } from '../src/index.js';
 import { ChatInputApplicationCommandInteractionData, MessageComponentButtonInteractionData } from './shared.js';
 
 function makeRest() {
@@ -11,22 +11,19 @@ function makeRest() {
 }
 
 // The part of `ServerResponse` the framework touches, recording the body it ends with.
-class FakeResponse extends EventEmitter {
+class FakeResponse extends Writable {
 	public statusCode = 200;
-	public writableEnded = false;
-	public closed = false;
 	public body: string | undefined;
 
 	public setHeader() {
 		return this;
 	}
 
-	public end(body?: string) {
-		this.writableEnded = true;
-		this.closed = true;
-		this.body = body;
-		this.emit('close');
-		return this;
+	public removeHeader() {}
+
+	public override _write(chunk: Buffer, _encoding: BufferEncoding, callback: () => void) {
+		this.body = (this.body ?? '') + chunk.toString();
+		callback();
 	}
 }
 
@@ -124,7 +121,7 @@ describe('Client', () => {
 			client.on(event as 'commandError', async (_error, context) => {
 				order.push(event);
 				await Promise.resolve(); // e.g. captureException
-				context.response.end(JSON.stringify(reply));
+				await context.structure.reply(reply.data);
 			});
 			client.on('error', () => order.push('error'));
 
@@ -135,6 +132,95 @@ describe('Client', () => {
 			expect(order).toEqual([event, 'error']);
 			expect(response.statusCode).toBe(200);
 			expect(JSON.parse(response.body!)).toEqual(reply);
+		});
+	});
+
+	describe('routing', () => {
+		const chatInput = (name: string) =>
+			({ ...ChatInputApplicationCommandInteractionData, data: { ...ChatInputApplicationCommandInteractionData.data, name } }) as APIInteraction;
+
+		@RegisterCommand({ name: 'twice', description: 'Replies twice, returning the second reply' })
+		class ReturnsReplyCommand extends Command {
+			public override chatInputRun(interaction: Command.ChatInputInteraction) {
+				void interaction.reply({ content: 'first' });
+				return interaction.reply({ content: 'second' });
+			}
+		}
+
+		@RegisterCommand({ name: 'awaits', description: 'Replies twice, awaiting the second reply' })
+		class AwaitsReplyCommand extends Command {
+			public override async chatInputRun(interaction: Command.ChatInputInteraction) {
+				void interaction.reply({ content: 'first' });
+				await interaction.reply({ content: 'second' });
+			}
+		}
+
+		beforeAll(async () => {
+			new Client({ clientId: '1' });
+			await container.stores.get('commands').loadPiece({ name: 'twice', piece: ReturnsReplyCommand });
+			await container.stores.get('commands').loadPiece({ name: 'awaits', piece: AwaitsReplyCommand });
+			await container.stores.get('commands').loadAll();
+		});
+
+		test('GIVEN an unknown command THEN commandNameUnknown gets the structure and the request gets 501', async () => {
+			const client = new TestClient({ clientId: '1' });
+			const listener = vi.fn();
+			client.on('commandNameUnknown', listener);
+
+			const response = new FakeResponse();
+			await client.handle(chatInput('missing'), response);
+
+			expect(listener).toHaveBeenCalledOnce();
+			expect(listener.mock.calls[0][0]).toBeInstanceOf(ChatInputCommandInteraction);
+			expect(response.statusCode).toBe(501);
+			expect(JSON.parse(response.body!)).toEqual({ message: 'Unknown command name' });
+		});
+
+		test('GIVEN an unknown command and a listener that replies THEN its reply is kept', async () => {
+			const client = new TestClient({ clientId: '1' });
+			client.on('commandNameUnknown', (structure) => void structure.reply({ content: 'No such command' }));
+
+			const response = new FakeResponse();
+			await client.handle(chatInput('missing'), response);
+
+			expect(response.statusCode).toBe(200);
+			expect(JSON.parse(response.body!)).toEqual({
+				type: InteractionResponseType.ChannelMessageWithSource,
+				data: { content: 'No such command' }
+			});
+		});
+
+		test('GIVEN an unknown command type THEN emits error and answers 501', async () => {
+			const client = new TestClient({ clientId: '1' });
+			const errors: unknown[] = [];
+			client.on('error', (error) => errors.push(error));
+
+			const interaction = {
+				...ChatInputApplicationCommandInteractionData,
+				data: { ...ChatInputApplicationCommandInteractionData.data, type: 99 }
+			};
+			const response = new FakeResponse();
+			await client.handle(interaction as unknown as APIInteraction, response);
+
+			expect(errors).toEqual([new Error('Unknown application command type')]);
+			expect(response.statusCode).toBe(501);
+			expect(JSON.parse(response.body!)).toEqual({ message: 'Received unknown interaction type' });
+		});
+
+		// Replies resolve to a Result: one the command returns still reaches commandError, one it only awaits doesn't.
+		test.each([
+			['returned', 'twice', ['commandError']],
+			['awaited', 'awaits', ['commandSuccess']]
+		])('GIVEN a failed reply that is %s THEN emits %s', async (_, name, expected) => {
+			const client = new TestClient({ clientId: '1', httpReplyOnError: false });
+			const events: string[] = [];
+			client.on('commandSuccess', () => events.push('commandSuccess'));
+			client.on('commandError', () => events.push('commandError'));
+			client.on('error', () => {});
+
+			await client.handle(chatInput(name), new FakeResponse());
+
+			expect(events).toEqual(expected);
 		});
 	});
 });

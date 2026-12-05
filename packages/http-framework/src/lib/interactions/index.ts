@@ -10,5 +10,7 @@ export * from './shared/ApplicationCommandRegistryEntry.js';
 export * from './shared/validation.js';
 export * from './structures/Message.js';
 export * from './structures/interactions/index.js';
+export * from './structures/responders/HttpInteractionResponder.js';
+export * from './structures/responders/InteractionResponder.js';
 export type * from './utils/util-types.js';
 export { makeInteraction } from './utils/util.js';

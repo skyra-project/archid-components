@@ -1,6 +1,6 @@
 import type { RawFile } from '@discordjs/rest';
 import { container } from '@sapphire/pieces';
-import { err, type AsyncResult } from '@sapphire/result';
+import { AsyncResult, err } from '@sapphire/result';
 import { isNullish, isNullishOrEmpty, type NonNullObject } from '@sapphire/utilities';
 import {
 	Routes,
@@ -11,28 +11,27 @@ import {
 	type RESTGetAPIChannelResult,
 	type RESTGetAPIGuildResult
 } from 'discord-api-types/v10';
-import type { ServerResponse } from 'node:http';
-import { Readable } from 'node:stream';
-import { finished, pipeline } from 'node:stream/promises';
-import type { ReadableStream as WebReadableStream } from 'node:stream/web';
-import { HttpCodes } from '../../../../api/HttpCodes.js';
-import type { DiscordError } from '../../../utils/util-types.js';
+import type { DiscordError, ReplyError } from '../../../utils/util-types.js';
 import { resultFromDiscord } from '../../../utils/util.js';
-import { Data, Response } from '../../common/symbols.js';
+import { Data, Responder } from '../../common/symbols.js';
+import type { InteractionResponder } from '../../responders/InteractionResponder.js';
 
 export type BaseInteractionType = Exclude<APIInteraction, APIPingInteraction>;
 
 export abstract class BaseInteraction<T extends BaseInteractionType = BaseInteractionType> {
 	protected readonly [Data]: T;
-	protected readonly [Response]: ServerResponse;
+	protected readonly [Responder]: InteractionResponder;
 
-	public constructor(response: ServerResponse, data: T) {
+	public constructor(responder: InteractionResponder, data: T) {
 		this[Data] = data;
-		this[Response] = response;
+		this[Responder] = responder;
 	}
 
+	/**
+	 * Whether the initial response was sent, or is being sent.
+	 */
 	public get replied() {
-		return this[Response].writableEnded;
+		return this[Responder].replied;
 	}
 
 	/**
@@ -244,34 +243,12 @@ export abstract class BaseInteraction<T extends BaseInteractionType = BaseIntera
 		return resultFromDiscord(container.rest.get(Routes.guild(this.guildId)) as Promise<RESTGetAPIGuildResult>);
 	}
 
-	protected _sendReply(data: NonNullObject, files?: RawFile[]) {
-		const response = this[Response];
-		if (response.writableEnded) throw new Error('Cannot send response, the request has already been replied.');
-		// A closed connection never emits `close` again, so waiting for it would never settle:
-		if (response.destroyed) return Promise.reject(new Error('Cannot send response, the connection was closed before the reply.'));
-
-		response.statusCode = HttpCodes.OK;
-
-		if (files?.length) {
-			const form = new FormData();
-
-			for (const [index, file] of files.entries()) {
-				const part = typeof file.data === 'object' ? Uint8Array.from(file.data) : String(file.data);
-				form.append(file.key ?? `files[${index}]`, new Blob([part], { type: file.contentType }), file.name);
-			}
-
-			form.append('payload_json', new Blob([JSON.stringify(data)], { type: 'application/json' }));
-
-			// `Response` encodes the multipart body and its boundary, no dependency needed:
-			const encoded = new globalThis.Response(form);
-			response.setHeader('Content-Type', encoded.headers.get('Content-Type')!);
-
-			return pipeline(Readable.fromWeb(encoded.body! as WebReadableStream), response);
-		}
-
-		// Rejects with `ERR_STREAM_PREMATURE_CLOSE` if the connection closes before the body is sent:
-		response.end(JSON.stringify(data));
-		return finished(response);
+	/**
+	 * Sends the initial response through the responder. The send starts synchronously, so `replied` is `true` as soon as
+	 * this returns; failures, including replying twice, resolve to `Err` instead of throwing.
+	 */
+	protected _sendReply(data: NonNullObject, files?: RawFile[]): AsyncResult<void, ReplyError> {
+		return AsyncResult.from<void, ReplyError>(() => this[Responder].send(this, data, files));
 	}
 }
 

@@ -1,10 +1,11 @@
 import { InteractionResponseType, MessageFlags } from 'discord-api-types/v10';
 import {
 	ChatInputCommandInteraction,
-	PartialMessage,
 	type DeferResponseOptions,
+	HttpInteractionResponder,
 	type MessageResponseOptions,
-	type ModalResponseOptions
+	type ModalResponseOptions,
+	PartialMessage
 } from '../../../../../src/index.js';
 import { ChatInputApplicationCommandInteractionData, makeResponse, MultipleFilesData } from '../../../../shared.js';
 
@@ -20,26 +21,40 @@ describe('CommandInteraction', () => {
 
 		test('GIVEN one call THEN sends data correctly', async () => {
 			const response = makeResponse();
-			const instance = new ChatInputCommandInteraction(response, ChatInputApplicationCommandInteractionData);
+			const instance = new ChatInputCommandInteraction(new HttpInteractionResponder(response), ChatInputApplicationCommandInteractionData);
 
 			const spy = vi.spyOn(response, 'end');
-			const message = await instance.reply(data);
+			const message = (await instance.reply(data)).unwrap();
 
 			expect(spy).toHaveBeenCalledOnce();
 			expect(spy.mock.calls[0][0]).toBe(JSON.stringify({ type: InteractionResponseType.ChannelMessageWithSource, data }));
 			expect<PartialMessage<ChatInputCommandInteraction>>(message).toBeInstanceOf(PartialMessage);
 		});
 
-		test('GIVEN two calls THEN the second throws', async () => {
-			const instance = new ChatInputCommandInteraction(makeResponse(), ChatInputApplicationCommandInteractionData);
+		test('GIVEN two calls THEN the second resolves to Err', async () => {
+			const instance = new ChatInputCommandInteraction(
+				new HttpInteractionResponder(makeResponse()),
+				ChatInputApplicationCommandInteractionData
+			);
 
 			await instance.reply(data);
-			await expect(instance.reply(data)).rejects.toThrowError(AlreadyRepliedMessage);
+			expect((await instance.reply(data)).unwrapErr()).toEqual(new Error(AlreadyRepliedMessage));
+		});
+
+		test('GIVEN a reply that is not awaited THEN it is sent and replied is true at once', () => {
+			const response = makeResponse();
+			const instance = new ChatInputCommandInteraction(new HttpInteractionResponder(response), ChatInputApplicationCommandInteractionData);
+
+			const spy = vi.spyOn(response, 'end');
+			void instance.reply(data);
+
+			expect(spy).toHaveBeenCalledOnce();
+			expect(instance.replied).toBe(true);
 		});
 
 		test('GIVEN reply with files THEN sends multipart/form-data', async () => {
 			const response = makeResponse();
-			const interaction = new ChatInputCommandInteraction(response, ChatInputApplicationCommandInteractionData);
+			const interaction = new ChatInputCommandInteraction(new HttpInteractionResponder(response), ChatInputApplicationCommandInteractionData);
 
 			const spy = vi.spyOn(response, 'write');
 
@@ -63,7 +78,7 @@ describe('CommandInteraction', () => {
 
 		test('GIVEN reply with empty files array THEN sends JSON', async () => {
 			const response = makeResponse();
-			const interaction = new ChatInputCommandInteraction(response, ChatInputApplicationCommandInteractionData);
+			const interaction = new ChatInputCommandInteraction(new HttpInteractionResponder(response), ChatInputApplicationCommandInteractionData);
 
 			await interaction.reply({
 				content: 'Hello with empty files',
@@ -80,21 +95,24 @@ describe('CommandInteraction', () => {
 		const data: DeferResponseOptions = { flags: MessageFlags.Ephemeral };
 		test('GIVEN one call THEN sends data correctly', async () => {
 			const response = makeResponse();
-			const instance = new ChatInputCommandInteraction(response, ChatInputApplicationCommandInteractionData);
+			const instance = new ChatInputCommandInteraction(new HttpInteractionResponder(response), ChatInputApplicationCommandInteractionData);
 
 			const spy = vi.spyOn(response, 'end');
-			const message = await instance.defer(data);
+			const message = (await instance.defer(data)).unwrap();
 
 			expect(spy).toHaveBeenCalledOnce();
 			expect(spy.mock.calls[0][0]).toBe(JSON.stringify({ type: InteractionResponseType.DeferredChannelMessageWithSource, data }));
 			expect<PartialMessage<ChatInputCommandInteraction>>(message).toBeInstanceOf(PartialMessage);
 		});
 
-		test('GIVEN two calls THEN the second throws', async () => {
-			const instance = new ChatInputCommandInteraction(makeResponse(), ChatInputApplicationCommandInteractionData);
+		test('GIVEN two calls THEN the second resolves to Err', async () => {
+			const instance = new ChatInputCommandInteraction(
+				new HttpInteractionResponder(makeResponse()),
+				ChatInputApplicationCommandInteractionData
+			);
 
 			await instance.defer(data);
-			await expect(instance.defer(data)).rejects.toThrowError(AlreadyRepliedMessage);
+			expect((await instance.defer(data)).unwrapErr()).toEqual(new Error(AlreadyRepliedMessage));
 		});
 	});
 
@@ -102,7 +120,7 @@ describe('CommandInteraction', () => {
 		const data: ModalResponseOptions = { title: 'Foo', custom_id: 'modal:test', components: [] };
 		test('GIVEN one call THEN sends data correctly', async () => {
 			const response = makeResponse();
-			const instance = new ChatInputCommandInteraction(response, ChatInputApplicationCommandInteractionData);
+			const instance = new ChatInputCommandInteraction(new HttpInteractionResponder(response), ChatInputApplicationCommandInteractionData);
 
 			const spy = vi.spyOn(response, 'end');
 			await instance.showModal(data);
@@ -111,11 +129,14 @@ describe('CommandInteraction', () => {
 			expect(spy.mock.calls[0][0]).toBe(JSON.stringify({ type: InteractionResponseType.Modal, data }));
 		});
 
-		test('GIVEN two calls THEN the second throws', async () => {
-			const instance = new ChatInputCommandInteraction(makeResponse(), ChatInputApplicationCommandInteractionData);
+		test('GIVEN two calls THEN the second resolves to Err', async () => {
+			const instance = new ChatInputCommandInteraction(
+				new HttpInteractionResponder(makeResponse()),
+				ChatInputApplicationCommandInteractionData
+			);
 
-			await instance.defer({ flags: MessageFlags.Ephemeral });
-			await expect(instance.defer({ flags: MessageFlags.Ephemeral })).rejects.toThrowError(AlreadyRepliedMessage);
+			await instance.showModal(data);
+			expect((await instance.showModal(data)).unwrapErr()).toEqual(new Error(AlreadyRepliedMessage));
 		});
 	});
 

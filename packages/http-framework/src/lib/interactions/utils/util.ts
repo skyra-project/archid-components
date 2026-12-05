@@ -26,19 +26,21 @@ import {
 	UserContextMenuCommandInteraction,
 	type BaseInteractionType
 } from '../structures/interactions/index.js';
+import { HttpInteractionResponder } from '../structures/responders/HttpInteractionResponder.js';
+import type { InteractionResponder } from '../structures/responders/InteractionResponder.js';
 import type { DiscordError } from './util-types.js';
 
-export function makeInteraction<T extends BaseInteractionType>(response: ServerResponse, interaction: T): TransformRaw<T>;
-export function makeInteraction(response: ServerResponse, interaction: BaseInteractionType) {
+export function makeInteraction<T extends BaseInteractionType>(responder: InteractionResponder, interaction: T): TransformRaw<T>;
+export function makeInteraction(responder: InteractionResponder, interaction: BaseInteractionType) {
 	switch (interaction.type) {
 		case InteractionType.ApplicationCommand: {
 			switch (interaction.data.type) {
 				case ApplicationCommandType.ChatInput:
-					return new ChatInputCommandInteraction(response, interaction as APIChatInputApplicationCommandInteraction);
+					return new ChatInputCommandInteraction(responder, interaction as APIChatInputApplicationCommandInteraction);
 				case ApplicationCommandType.User:
-					return new UserContextMenuCommandInteraction(response, interaction as APIUserApplicationCommandInteraction);
+					return new UserContextMenuCommandInteraction(responder, interaction as APIUserApplicationCommandInteraction);
 				case ApplicationCommandType.Message:
-					return new MessageContextMenuCommandInteraction(response, interaction as APIMessageApplicationCommandInteraction);
+					return new MessageContextMenuCommandInteraction(responder, interaction as APIMessageApplicationCommandInteraction);
 				case ApplicationCommandType.PrimaryEntryPoint:
 					throw new Error('PrimaryEntryPoint is not supported');
 				default:
@@ -48,27 +50,27 @@ export function makeInteraction(response: ServerResponse, interaction: BaseInter
 		case InteractionType.MessageComponent:
 			switch (interaction.data.component_type) {
 				case ComponentType.Button:
-					return new MessageComponentButtonInteraction(response, interaction as APIMessageComponentButtonInteraction);
+					return new MessageComponentButtonInteraction(responder, interaction as APIMessageComponentButtonInteraction);
 				case ComponentType.ChannelSelect:
-					return new MessageComponentChannelSelectInteraction(response, interaction as MessageComponentChannelSelectInteraction.Type);
+					return new MessageComponentChannelSelectInteraction(responder, interaction as MessageComponentChannelSelectInteraction.Type);
 				case ComponentType.MentionableSelect:
 					return new MessageComponentMentionableSelectInteraction(
-						response,
+						responder,
 						interaction as MessageComponentMentionableSelectInteraction.Type
 					);
 				case ComponentType.RoleSelect:
-					return new MessageComponentRoleSelectInteraction(response, interaction as MessageComponentRoleSelectInteraction.Type);
+					return new MessageComponentRoleSelectInteraction(responder, interaction as MessageComponentRoleSelectInteraction.Type);
 				case ComponentType.StringSelect:
-					return new MessageComponentStringSelectInteraction(response, interaction as MessageComponentStringSelectInteraction.Type);
+					return new MessageComponentStringSelectInteraction(responder, interaction as MessageComponentStringSelectInteraction.Type);
 				case ComponentType.UserSelect:
-					return new MessageComponentUserSelectInteraction(response, interaction as MessageComponentUserSelectInteraction.Type);
+					return new MessageComponentUserSelectInteraction(responder, interaction as MessageComponentUserSelectInteraction.Type);
 				default:
 					throw new Error('Unknown message component type');
 			}
 		case InteractionType.ApplicationCommandAutocomplete:
-			return new AutocompleteInteraction(response, interaction);
+			return new AutocompleteInteraction(responder, interaction);
 		case InteractionType.ModalSubmit:
-			return new ModalSubmitInteraction(response, interaction);
+			return new ModalSubmitInteraction(responder, interaction);
 	}
 }
 
@@ -95,6 +97,62 @@ export type TransformRaw<T extends BaseInteractionType> = T extends Autocomplete
 										: T extends ModalSubmitInteraction.Type
 											? ModalSubmitInteraction
 											: never;
+
+/**
+ * Wraps a routed interaction for its handler, or answers the request when its type has no structure.
+ *
+ * @param response The HTTP request to answer if the interaction can't be wrapped.
+ * @param interaction The raw interaction.
+ * @returns The structure, or `null` if the request was answered.
+ */
+export function acceptInteraction<T extends BaseInteractionType>(response: ServerResponse, interaction: T): TransformRaw<T> | null {
+	return wrapInteraction(new HttpInteractionResponder(response), response, interaction);
+}
+
+/**
+ * Answers an interaction the router can't run (unknown name, invalid custom id), after `emit` hands its structure to
+ * the listeners. The structure replies over HTTP; if a listener replied synchronously, that reply is kept.
+ *
+ * @param response The HTTP request to answer.
+ * @param interaction The raw interaction.
+ * @param statusCode The status to answer with.
+ * @param body The JSON body to answer with.
+ * @param emit Emits the event with the structure.
+ */
+export function rejectInteraction<T extends BaseInteractionType>(
+	response: ServerResponse,
+	interaction: T,
+	statusCode: number,
+	body: string,
+	emit: (structure: TransformRaw<T>) => void
+): ServerResponse {
+	const structure = wrapInteraction(new HttpInteractionResponder(response), response, interaction);
+	if (structure === null) return response;
+
+	emit(structure);
+	if (structure.replied) return response;
+
+	response.statusCode = statusCode;
+	return response.end(body);
+}
+
+function wrapInteraction<T extends BaseInteractionType>(
+	responder: InteractionResponder,
+	response: ServerResponse,
+	interaction: T
+): TransformRaw<T> | null {
+	try {
+		return makeInteraction(responder, interaction);
+	} catch (error) {
+		container.client.emit('error', error);
+		if (!response.writableEnded) {
+			response.statusCode = HttpCodes.NotImplemented;
+			response.end(ErrorMessages.UnknownInteractionType);
+		}
+
+		return null;
+	}
+}
 
 /**
  * Handles a received error. This function must only be called if the HTTP
