@@ -18,23 +18,22 @@ Options:
   -d, --default-namespace <namespace>
                             Set i18next's defaultNS to this namespace, for applications (default: none)
   -i, --indentation <value> "tabs" or a number of spaces (default: "tabs")
-      --no-prettier         Don't format the output with Prettier (by default it does if Prettier is installed)
-      --prettier            Require Prettier to format the output
+  -f, --format <command>    Format the output with a command that gets the file's path appended and rewrites it in
+                            place, such as "oxfmt" or "prettier --write" (default: none)
       --cwd <directory>     The directory relative paths are resolved from (default: the current one)
-  -q, --quiet               Only print errors
+  -q, --quiet               Only print errors, muting the format command's stdout
   -v, --version             Print the version
   -h, --help                Print this help
 `;
 
 const { values, positionals } = parseArgs({
 	allowPositionals: true,
-	allowNegative: true,
 	options: {
 		check: { type: 'boolean', short: 'c' },
 		watch: { type: 'boolean', short: 'w' },
 		'default-namespace': { type: 'string', short: 'd' },
 		indentation: { type: 'string', short: 'i' },
-		prettier: { type: 'boolean' },
+		format: { type: 'string', short: 'f' },
 		cwd: { type: 'string' },
 		quiet: { type: 'boolean', short: 'q' },
 		version: { type: 'boolean', short: 'v' },
@@ -62,7 +61,8 @@ const options = {
 	cwd: values.cwd,
 	defaultNamespace: values['default-namespace'],
 	indentation: parseIndentation(values.indentation),
-	prettier: values.prettier ?? ('auto' as const)
+	format: values.format,
+	quiet: values.quiet
 };
 
 const display = (result: WriteTypesResult) => relative(process.cwd(), result.destination) || result.destination;

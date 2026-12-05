@@ -54,9 +54,9 @@ i18next-type-generator [options] [source] [destination]
 | `-w`, `--watch`                  | Regenerate whenever the source changes                                             |                           |
 | `-d`, `--default-namespace <ns>` | Set i18next's `defaultNS` to this namespace, for applications                      | none                      |
 | `-i`, `--indentation <value>`    | `tabs` or a number of spaces                                                       | `tabs`                    |
-| `--prettier`, `--no-prettier`    | Require Prettier, or don't use it                                                  | used if installed         |
+| `-f`, `--format <command>`       | Format the output with this command, see [Formatting](#formatting)                 | none                      |
 | `--cwd <directory>`              | The directory relative paths are resolved from                                     | the current one           |
-| `-q`, `--quiet`                  | Only print errors                                                                  |                           |
+| `-q`, `--quiet`                  | Only print errors, muting the format command's stdout                              |                           |
 
 Errors exit with code 2.
 
@@ -113,4 +113,13 @@ export default defineConfig({ plugins: [i18nextTypes()] });
 
 ### Formatting
 
-The output is formatted with [Prettier](https://prettier.io), using the configuration that applies to the destination, when Prettier is installed. Pass `prettier: false` (`--no-prettier`) to skip it, or `prettier: true` (`--prettier`) to fail when it is missing.
+The output isn't formatted unless `format` (`--format`) names a command, which can be any formatter that rewrites the files it's given:
+
+```bash
+i18next-type-generator --format oxfmt
+i18next-type-generator --format "prettier --write"
+```
+
+- The command runs in a shell from `cwd`, with the `node_modules/.bin` directories of `cwd` and its parents in `PATH`, so local binaries resolve from a library call too.
+- It gets the path of a temporary file next to the destination appended, so the formatter applies the configuration that applies to the destination. The file is removed afterwards.
+- Its stdout is printed unless `quiet` (`--quiet`) is set. Its stderr is always printed, and a failure throws (exits with code 2) with it.

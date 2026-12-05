@@ -1,6 +1,8 @@
+import { spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { watch, type FSWatcher } from 'node:fs';
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { basename, delimiter, dirname, extname, join, relative, resolve, sep } from 'node:path';
 
 export interface TypeGeneratorOptions {
 	/**
@@ -13,7 +15,7 @@ export interface TypeGeneratorOptions {
 	source?: string;
 
 	/**
-	 * The `.d.ts` file to write. Also used to resolve the Prettier configuration.
+	 * The `.d.ts` file to write.
 	 *
 	 * @default 'src/@types/i18next.d.ts'
 	 */
@@ -34,12 +36,22 @@ export interface TypeGeneratorOptions {
 	indentation?: string | number;
 
 	/**
-	 * Whether to format the output with Prettier, using the configuration that applies to {@linkcode destination}:
-	 * `true` requires Prettier to be installed, `'auto'` uses it only if it is.
+	 * A command that formats the output, such as `'oxfmt'` or `'prettier --write'`. It runs in a shell from
+	 * {@linkcode cwd}, with the `node_modules/.bin` directories of `cwd` and its parents in `PATH`, and gets the path of
+	 * a file to format in place appended: a temporary file next to {@linkcode destination}, so the formatter applies the
+	 * same configuration.
 	 *
-	 * @default 'auto'
+	 * @default undefined
 	 */
-	prettier?: boolean | 'auto';
+	format?: string;
+
+	/**
+	 * Mutes the stdout of the {@linkcode format} command. Its stderr is still printed, and included in the error when
+	 * it fails.
+	 *
+	 * @default false
+	 */
+	quiet?: boolean;
 
 	/**
 	 * The namespace to set as i18next's `CustomTypeOptions.defaultNS`, which must be one of the generated ones. Keys
@@ -139,7 +151,7 @@ export async function generateTypes(options: TypeGeneratorOptions = {}): Promise
 	}
 
 	lines.push('}', '');
-	return format(lines.join('\n'), destination, options.prettier ?? 'auto');
+	return format(lines.join('\n'), destination, options.format, cwd, options.quiet ?? false);
 }
 
 /**
@@ -225,19 +237,55 @@ async function readNamespaces(source: string): Promise<Namespace[]> {
 	);
 }
 
-async function format(code: string, filepath: string, prettier: boolean | 'auto'): Promise<string> {
-	if (prettier === false) return code;
+async function format(code: string, destination: string, command: string | undefined, cwd: string, quiet: boolean): Promise<string> {
+	if (!command) return code;
 
-	let module: typeof import('prettier');
+	// Next to the destination, so the formatter applies the same configuration, and with the same extension:
+	const extension = destination.endsWith('.d.ts') ? '.d.ts' : extname(destination);
+	const file = join(dirname(destination), `${basename(destination, extension)}.${randomBytes(4).toString('hex')}.tmp${extension}`);
+	await mkdir(dirname(file), { recursive: true });
+
 	try {
-		module = await import('prettier');
-	} catch (error) {
-		if (prettier === 'auto') return code;
-		throw new Error('Prettier was requested but could not be loaded, install it or pass `prettier: false`', { cause: error });
+		await writeFile(file, code, 'utf8');
+		await run(`${command} ${quote(file)}`, cwd, quiet);
+		return await readFile(file, 'utf8');
+	} finally {
+		await rm(file, { force: true });
 	}
+}
 
-	const config = await module.resolveConfig(filepath);
-	return module.format(code, { ...config, filepath });
+function run(command: string, cwd: string, quiet: boolean): Promise<void> {
+	// Windows spells it `Path`, and a second `PATH` key would be ambiguous:
+	const pathKey = Object.keys(process.env).find((key) => key.toUpperCase() === 'PATH') ?? 'PATH';
+	const env = { ...process.env, [pathKey]: [...localBinaries(cwd), process.env[pathKey]].filter(Boolean).join(delimiter) };
+
+	return new Promise((resolve, reject) => {
+		const child = spawn(command, { cwd, env, shell: true, stdio: ['ignore', quiet ? 'ignore' : 'inherit', 'pipe'] });
+		let stderr = '';
+		child.stderr.setEncoding('utf8').on('data', (chunk: string) => (stderr += chunk));
+		child.on('error', reject);
+		child.on('close', (code, signal) => {
+			if (code === 0) {
+				if (stderr) process.stderr.write(stderr);
+				resolve();
+			} else
+				reject(
+					new Error(`The format command \`${command}\` failed with ${signal ?? `exit code ${code}`}${stderr ? `:\n${stderr.trim()}` : ''}`)
+				);
+		});
+	});
+}
+
+function localBinaries(cwd: string): string[] {
+	const directories: string[] = [];
+	for (let directory = resolve(cwd); ; directory = dirname(directory)) {
+		directories.push(join(directory, 'node_modules', '.bin'));
+		if (dirname(directory) === directory) return directories;
+	}
+}
+
+function quote(path: string) {
+	return process.platform === 'win32' ? `"${path}"` : `'${path.replaceAll("'", `'\\''`)}'`;
 }
 
 function toPosix(path: string) {
