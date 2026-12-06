@@ -1,6 +1,7 @@
+import type { AsyncResult } from '@sapphire/result';
 import { container } from '@sapphire/pieces';
 import { InteractionResponseType, Routes, type APIModalSubmitInteraction, type RESTPostAPIInteractionFollowupResult } from 'discord-api-types/v10';
-import type { AsyncDiscordResult } from '../../utils/util-types.js';
+import type { AsyncDiscordResult, ReplyError } from '../../utils/util-types.js';
 import { resultFromDiscord } from '../../utils/util.js';
 import { Message, PartialMessage } from '../Message.js';
 import { Data } from '../common/symbols.js';
@@ -27,40 +28,38 @@ export class ModalSubmitInteraction extends BaseInteraction<ModalSubmitInteracti
 	/**
 	 * ACK a button interaction and update it to a loading state.
 	 */
-	public async deferUpdate(): Promise<PartialMessage<this>> {
+	public deferUpdate(): AsyncResult<PartialMessage<this>, ReplyError> {
 		const body: DeferUpdateResult = { type: InteractionResponseType.DeferredMessageUpdate };
-		await this._sendReply(body);
-		return new PartialMessage(this);
+		return this._sendReply(body).map(() => new PartialMessage(this));
 	}
 
 	/**
-	 * ACK an interaction and edit a response later. The user sees a loading state.
-	 * @param data The data to be sent, if any.
+	 * Edits the message the modal was opened from.
+	 * @param options The data to be sent, if any.
 	 */
-	public async update(data?: UpdateOptions): Promise<PartialMessage<this>> {
-		const body: UpdateData = { type: InteractionResponseType.UpdateMessage, data };
-		await this._sendReply(body);
-		return new PartialMessage(this);
+	public update(options?: UpdateOptions): AsyncResult<PartialMessage<this>, ReplyError> {
+		const { files, ...data } = options ?? {};
+		const body: UpdateData = { type: InteractionResponseType.UpdateMessage, data: options && data };
+		return this._sendReply(body, files).map(() => new PartialMessage(this));
 	}
 
 	/**
 	 * Responds to the interaction with a message.
-	 * @param data The data to be sent.
+	 * @param options The data to be sent.
 	 */
-	public async reply(data: MessageResponseOptions): Promise<PartialMessage<this>> {
+	public reply(options: MessageResponseOptions): AsyncResult<PartialMessage<this>, ReplyError> {
+		const { files, ...data } = options;
 		const body: MessageResponseData = { type: InteractionResponseType.ChannelMessageWithSource, data };
-		await this._sendReply(body);
-		return new PartialMessage(this);
+		return this._sendReply(body, files).map(() => new PartialMessage(this));
 	}
 
 	/**
 	 * ACK an interaction and edit a response later. The user sees a loading state.
 	 * @param data The data to be sent, if any.
 	 */
-	public async defer(data?: DeferResponseOptions): Promise<PartialMessage<this>> {
+	public defer(data?: DeferResponseOptions): AsyncResult<PartialMessage<this>, ReplyError> {
 		const body: DeferResponseData = { type: InteractionResponseType.DeferredChannelMessageWithSource, data };
-		await this._sendReply(body);
-		return new PartialMessage(this);
+		return this._sendReply(body).map(() => new PartialMessage(this));
 	}
 
 	/**

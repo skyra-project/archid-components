@@ -16,7 +16,7 @@ import {
 	transformMessageInteraction,
 	transformUserInteraction
 } from '../interactions/index.js';
-import { handleError, makeInteraction } from '../interactions/utils/util.js';
+import { acceptInteraction, handleError, rejectInteraction } from '../interactions/utils/util.js';
 import { ErrorMessages } from '../utils/constants.js';
 import { Command } from './Command.js';
 import { CommandLoaderStrategy } from './CommandLoaderStrategy.js';
@@ -48,24 +48,27 @@ export class CommandStore extends Store<Command, 'commands'> {
 	): Promise<ServerResponse> {
 		const command = this.router.get(interaction);
 		if (!command) {
-			container.client.emit('commandNameUnknown', interaction, response);
-			response.statusCode = HttpCodes.NotImplemented;
-			return response.end(ErrorMessages.UnknownCommandName);
+			return rejectInteraction(response, interaction, HttpCodes.NotImplemented, ErrorMessages.UnknownCommandName, (structure) =>
+				container.client.emit('commandNameUnknown', structure)
+			);
 		}
 
-		const context = { command, interaction, response };
 		const method = this.#routeCommandMethodName(command, interaction.data);
 		if (!method) {
-			container.client.emit('commandMethodUnknown', context);
-			response.statusCode = HttpCodes.NotImplemented;
-			return response.end(ErrorMessages.UnknownCommandHandler);
+			return rejectInteraction(response, interaction, HttpCodes.NotImplemented, ErrorMessages.UnknownCommandHandler, (structure) =>
+				container.client.emit('commandMethodUnknown', { command, interaction, structure })
+			);
 		}
 
+		const structure = acceptInteraction(response, interaction);
+		if (structure === null) return response;
+
+		const context = { command, interaction, structure };
 		container.client.emit('commandRun', context);
-		const result = await Result.fromAsync(() => this.#runCommandMethod(command, method, makeInteraction(response, interaction)));
+		const result = await Result.fromAsync(() => this.#runCommandMethod(command, method, structure));
 		result
 			.inspect((value) => container.client.emit('commandSuccess', context, value))
-			.inspectErr((error) => (container.client.emit('commandError', error, context), handleError(response, error)));
+			.inspectErr((error) => (container.client.emit('commandError', error, context), handleError(response, error, structure.replied)));
 
 		container.client.emit('commandFinish', context);
 		return response;
@@ -84,26 +87,29 @@ export class CommandStore extends Store<Command, 'commands'> {
 		interaction: APIApplicationCommandAutocompleteInteraction
 	): Promise<ServerResponse> {
 		if (!interaction.data?.name) {
-			container.client.emit('commandNameMissing', interaction, response);
-			response.statusCode = HttpCodes.BadRequest;
-			return response.end(ErrorMessages.MissingCommandName);
+			return rejectInteraction(response, interaction, HttpCodes.BadRequest, ErrorMessages.MissingCommandName, (structure) =>
+				container.client.emit('commandNameMissing', structure)
+			);
 		}
 
 		const command = this.router.getChatInput(interaction.data.name);
 		if (!command) {
-			container.client.emit('commandNameUnknown', interaction, response);
-			response.statusCode = HttpCodes.NotImplemented;
-			return response.end(ErrorMessages.UnknownCommandName);
+			return rejectInteraction(response, interaction, HttpCodes.NotImplemented, ErrorMessages.UnknownCommandName, (structure) =>
+				container.client.emit('commandNameUnknown', structure)
+			);
 		}
 
-		const context = { command, interaction, response };
+		const structure = acceptInteraction(response, interaction);
+		if (structure === null) return response;
+
+		const context = { command, interaction, structure };
 		const options = transformAutocompleteInteraction(interaction.data.resolved ?? {}, interaction.data.options);
 
 		container.client.emit('autocompleteRun', context);
-		const result = await Result.fromAsync(() => command.autocompleteRun(makeInteraction(response, interaction), options));
+		const result = await Result.fromAsync(() => command.autocompleteRun(structure, options));
 		result
 			.inspect((value) => container.client.emit('autocompleteSuccess', context, value))
-			.inspectErr((error) => (container.client.emit('autocompleteError', error, context), handleError(response, error)));
+			.inspectErr((error) => (container.client.emit('autocompleteError', error, context), handleError(response, error, structure.replied)));
 
 		container.client.emit('autocompleteFinish', context);
 		return response;

@@ -26,25 +26,30 @@ export class Client extends AsyncEventEmitter<MappedClientEvents> {
 	public readonly id: string;
 	public readonly bodySizeLimit: number;
 	public readonly httpReplyOnError: boolean;
-	#discordPublicKey: string;
+	public readonly replyMode: ReplyMode;
+	#discordPublicKey: string | null;
 
 	public constructor(options: ClientOptions = {}) {
 		super();
 		this.bodySizeLimit = options.bodySizeLimit ?? 1024 * 1024;
 		this.httpReplyOnError = options.httpReplyOnError ?? true;
+		this.replyMode = options.replyMode ?? 'http';
+		this.#discordPublicKey = options.discordPublicKey ?? process.env.DISCORD_PUBLIC_KEY ?? null;
 
-		const discordPublicKey = options.discordPublicKey ?? process.env.DISCORD_PUBLIC_KEY;
-		if (!discordPublicKey) throw new Error('The discordPublicKey cannot be empty');
-		this.#discordPublicKey = discordPublicKey;
-
-		container.rest = new REST(options.restOptions);
 		const token = options.discordToken ?? process.env.DISCORD_TOKEN;
-		if (!token) throw new Error('The discordToken cannot be empty');
+		const id = options.clientId ?? process.env.DISCORD_CLIENT_ID ?? (token ? Buffer.from(token.split('.')[0], 'base64').toString() : null);
+		if (!id) throw new Error('The clientId cannot be empty when there is no discordToken to read it from');
+		this.id = id;
 
-		this.id = options.clientId ?? process.env.DISCORD_CLIENT_ID ?? Buffer.from(token.split('.')[0], 'base64').toString();
+		if (options.rest) {
+			container.rest = options.rest;
+			if (options.discordToken) container.rest.setToken(options.discordToken);
+		} else {
+			container.rest = new REST(options.restOptions);
+			if (token) container.rest.setToken(token);
+		}
 
 		container.client = this;
-		container.rest.setToken(token);
 		container.idParser ??= new StringIdParser();
 		container.applicationCommandRegistry.setup({
 			clientId: this.id,
@@ -81,6 +86,7 @@ export class Client extends AsyncEventEmitter<MappedClientEvents> {
 	 * @param options The listen options.
 	 */
 	public async listen({ serverOptions, postPath, port, address, ...listenOptions }: ListenOptions) {
+		if (!this.#discordPublicKey) throw new Error('The discordPublicKey cannot be empty');
 		const key = await makeKey(this.#discordPublicKey);
 		const path = postPath ?? process.env.HTTP_POST_PATH ?? '/';
 
@@ -154,22 +160,31 @@ export class Client extends AsyncEventEmitter<MappedClientEvents> {
 
 export interface ClientOptions {
 	/**
+	 * A REST instance to reuse instead of building one, such as a `@discordjs/core` client's `rest`. Its token is kept
+	 * unless {@linkcode discordToken} is passed.
+	 *
+	 * @since 3.0.0
+	 */
+	rest?: REST;
+
+	/**
 	 * The public key from Discord, available under "General Information" after opening an application from
-	 * [Discord's applications](https://discord.com/developers/applications).
+	 * [Discord's applications](https://discord.com/developers/applications). Required only by {@linkcode Client.listen}.
 	 *
 	 * @default process.env.DISCORD_PUBLIC_KEY
 	 */
 	discordPublicKey?: string;
 
 	/**
-	 * The Discord token used for authenticating requests outside of interaction responses.
+	 * The Discord token used for authenticating requests outside of interaction responses. Without one (and without
+	 * {@linkcode rest}), only requests authorized by the interaction token work, and {@linkcode clientId} is required.
 	 *
 	 * @default process.env.DISCORD_TOKEN
 	 */
 	discordToken?: string;
 
 	/**
-	 * The options to be passed to the underlying REST library.
+	 * The options to be passed to the underlying REST library. Ignored when {@linkcode rest} is passed.
 	 */
 	restOptions?: Partial<RESTOptions>;
 
@@ -180,10 +195,26 @@ export interface ClientOptions {
 	bodySizeLimit?: number;
 
 	/**
-	 * Whether to reply with a 500 status code to Discord if an error occurs while processing an interaction.
+	 * Whether to reply with a 500 status code to Discord if an error occurs while processing an interaction. Has no
+	 * effect with `replyMode: 'rest'`, where the request was already answered with 202.
 	 * @default true
 	 */
 	httpReplyOnError?: boolean;
+
+	/**
+	 * How interactions send their initial response (reply, defer, update, modal or autocomplete result):
+	 *
+	 * - `'http'`: as the body of Discord's HTTP request.
+	 * - `'rest'`: through `rest`, to `POST /interactions/{id}/{token}/callback`. Once the router finds the command or
+	 *   handler to run, it answers the HTTP request with 202 and no body, then runs it. Unknown names and invalid custom
+	 *   ids are still answered over HTTP with 501 or 400, and PING with PONG.
+	 *
+	 * Either way the reply methods resolve to a `Result`, and REST replies resolve to `Err` with Discord's error.
+	 *
+	 * @since 3.0.0
+	 * @default 'http'
+	 */
+	replyMode?: ReplyMode;
 
 	/**
 	 * The ID of the client.
@@ -252,3 +283,10 @@ declare module '@sapphire/pieces' {
 		applicationCommandRegistry: ApplicationCommandRegistry;
 	}
 }
+
+/**
+ * How interactions send their initial response, see {@linkcode ClientOptions.replyMode}.
+ *
+ * @since 3.0.0
+ */
+export type ReplyMode = 'http' | 'rest';
