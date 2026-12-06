@@ -1,20 +1,18 @@
-import { Collection } from '@discordjs/collection';
 import type { NonNullObject } from '@sapphire/utilities';
-import { lazy } from '@sapphire/utilities';
 import type { APIInteraction, APIPingInteraction, LocaleString, LocalizationMap } from 'discord-api-types/v10';
-import type { TFunction, TOptions, TOptionsBase } from 'i18next';
-import { getT, loadedLocales } from './registry.js';
-import type { LocalePrefixKey, TypedFT, TypedT } from './types.js';
+import { localizeName } from './localization.js';
+import { getDefaultLocale, getT, loadedLocales } from './registry.js';
+import type { LocaleKey, LocalePrefixKey, LocaleTFunction } from './types.js';
 
 export type Interaction = Pick<Exclude<APIInteraction, APIPingInteraction>, 'locale' | 'guild_locale' | 'guild_id'>;
 
 export function getSupportedUserLanguageName(interaction: Interaction): LocaleString {
 	if (loadedLocales.has(interaction.locale)) return interaction.locale;
 	if (interaction.guild_locale && loadedLocales.has(interaction.guild_locale)) return interaction.guild_locale;
-	return 'en-US';
+	return getDefaultLocale();
 }
 
-export function getSupportedUserLanguageT(interaction: Interaction): TFunction {
+export function getSupportedUserLanguageT(interaction: Interaction): LocaleTFunction {
 	return getT(getSupportedUserLanguageName(interaction));
 }
 
@@ -24,73 +22,26 @@ export function getSupportedLanguageName(interaction: Interaction): LocaleString
 	} else if (loadedLocales.has(interaction.locale)) {
 		return interaction.locale;
 	}
-	return 'en-US';
+	return getDefaultLocale();
 }
 
-export function getSupportedLanguageT(interaction: Interaction): TFunction {
+export function getSupportedLanguageT(interaction: Interaction): LocaleTFunction {
 	return getT(getSupportedLanguageName(interaction));
 }
-
-export function resolveUserKey<TReturn>(interaction: Interaction, key: TypedT<TReturn>, options?: TOptionsBase | string): TReturn;
-export function resolveUserKey<TReturn>(
-	interaction: Interaction,
-	key: TypedT<TReturn>,
-	defaultValue: TReturn,
-	options?: TOptionsBase | string
-): TReturn;
-export function resolveUserKey<TArgs extends NonNullObject, TReturn>(
-	interaction: Interaction,
-	key: TypedFT<TArgs, TReturn>,
-	options?: TOptions<TArgs>
-): TReturn;
-export function resolveUserKey<TArgs extends NonNullObject, TReturn>(
-	interaction: Interaction,
-	key: TypedFT<TArgs, TReturn>,
-	defaultValue: TReturn,
-	options?: TOptions<TArgs>
-): TReturn;
-export function resolveUserKey(interaction: Interaction, ...args: [any, any, any?]) {
-	return getSupportedUserLanguageT(interaction)(...args);
-}
-
-export function resolveKey<TReturn>(interaction: Interaction, key: TypedT<TReturn>, options?: TOptionsBase | string): TReturn;
-export function resolveKey<TReturn>(interaction: Interaction, key: TypedT<TReturn>, defaultValue: TReturn, options?: TOptionsBase | string): TReturn;
-export function resolveKey<TArgs extends NonNullObject, TReturn>(
-	interaction: Interaction,
-	key: TypedFT<TArgs, TReturn>,
-	options?: TOptions<TArgs>
-): TReturn;
-export function resolveKey<TArgs extends NonNullObject, TReturn>(
-	interaction: Interaction,
-	key: TypedFT<TArgs, TReturn>,
-	defaultValue: TReturn,
-	options?: TOptions<TArgs>
-): TReturn;
-export function resolveKey(interaction: Interaction, ...args: [any, any, any?]) {
-	return getSupportedLanguageT(interaction)(...args);
-}
-
-const getLocales = lazy(() => new Collection([...loadedLocales].map((locale) => [locale, getT(locale)])));
-const getDefaultT = lazy(() => {
-	const defaultT = getLocales().get('en-US');
-	if (defaultT) return defaultT;
-	throw new TypeError('Could not find en-US');
-});
 
 /**
  * Gets the value and the localizations from a language key.
  * @param key The key to get the localizations from.
- * @returns The retrieved data.
+ * @returns The default locale's value, and the localizations filtered as in {@linkcode getLocalizations}: no entry for
+ * the default locale, and none for a locale whose string is missing, empty, or equal to the default locale's.
+ * @throws {ReferenceError} When the default locale lacks the key.
  * @remarks This should be called **strictly** after loading the locales.
  */
-export function getLocalizedData(key: TypedT): LocalizedData {
-	const locales = getLocales();
-	const defaultT = getDefaultT();
-
-	return {
-		value: defaultT(key),
-		localizations: Object.fromEntries(locales.map((t, locale) => [locale, t(key)]))
-	};
+export function getLocalizedData(key: LocaleKey): LocalizedData {
+	const locale = getDefaultLocale();
+	if (!loadedLocales.has(locale)) throw new TypeError(`Could not find ${locale}`);
+	const { name: value, name_localizations: localizations } = localizeName(key);
+	return { value, localizations };
 }
 
 /**
@@ -99,7 +50,7 @@ export function getLocalizedData(key: TypedT): LocalizedData {
  * @param key The key to get the localizations from.
  * @returns The updated builder.
  */
-export function applyNameLocalizedBuilder<T extends BuilderWithName>(builder: T, key: TypedT) {
+export function applyNameLocalizedBuilder<T extends BuilderWithName>(builder: T, key: LocaleKey) {
 	const result = getLocalizedData(key);
 	return builder.setName(result.value).setNameLocalizations(result.localizations);
 }
@@ -110,7 +61,7 @@ export function applyNameLocalizedBuilder<T extends BuilderWithName>(builder: T,
  * @param key The key to get the localizations from.
  * @returns The updated builder.
  */
-export function applyDescriptionLocalizedBuilder<T extends BuilderWithDescription>(builder: T, key: TypedT) {
+export function applyDescriptionLocalizedBuilder<T extends BuilderWithDescription>(builder: T, key: LocaleKey) {
 	const result = getLocalizedData(key);
 	return builder.setDescription(result.value).setDescriptionLocalizations(result.localizations);
 }
@@ -126,16 +77,16 @@ export function applyDescriptionLocalizedBuilder<T extends BuilderWithDescriptio
  */
 export function applyLocalizedBuilder<T extends BuilderWithNameAndDescription>(
 	builder: T,
-	...params: [root: LocalePrefixKey] | [name: TypedT, description: TypedT]
+	...params: [root: LocalePrefixKey] | [name: LocaleKey, description: LocaleKey]
 ): T {
-	const [localeName, localeDescription] = params.length === 1 ? [`${params[0]}Name` as TypedT, `${params[0]}Description` as TypedT] : params;
+	const [localeName, localeDescription] = params.length === 1 ? [`${params[0]}Name` as LocaleKey, `${params[0]}Description` as LocaleKey] : params;
 
 	applyNameLocalizedBuilder(builder, localeName);
 	applyDescriptionLocalizedBuilder(builder, localeDescription);
 	return builder;
 }
 
-export function createSelectMenuChoiceName<V extends NonNullObject>(key: TypedT, value?: V): createSelectMenuChoiceName.Result<V> {
+export function createSelectMenuChoiceName<V extends NonNullObject>(key: LocaleKey, value?: V): createSelectMenuChoiceName.Result<V> {
 	const result = getLocalizedData(key);
 	return {
 		...value,

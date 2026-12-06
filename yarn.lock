@@ -66,7 +66,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@babel/runtime@npm:^7.20.6, @babel/runtime@npm:^7.27.6":
+"@babel/runtime@npm:^7.27.6":
   version: 7.27.6
   resolution: "@babel/runtime@npm:7.27.6"
   checksum: 10/cc957a12ba3781241b83d528eb69ddeb86ca5ac43179a825e83aa81263a6b3eb88c57bed8a937cdeacfc3192e07ec24c73acdfea4507d0c0428c8e23d6322bfe
@@ -1992,6 +1992,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@sapphire/utilities@npm:^4.0.0":
+  version: 4.0.0
+  resolution: "@sapphire/utilities@npm:4.0.0"
+  checksum: 10/07e958dfdd17c5b165eeef942a036f7d512dd991045ecb49d3072bfd11a0a5464caaa47c053b8353e8cc21729f8b1adb799b66d40d3fff1546c30fd5aabcec16
+  languageName: node
+  linkType: hard
+
 "@sec-ant/readable-stream@npm:^0.4.1":
   version: 0.4.1
   resolution: "@sec-ant/readable-stream@npm:0.4.1"
@@ -2108,14 +2115,17 @@ __metadata:
   resolution: "@skyra/http-framework-i18n@workspace:packages/http-framework-i18n"
   dependencies:
     "@discordjs/collection": "npm:^2.1.1"
-    "@favware/cliff-jumper": "npm:^6.0.0"
-    "@sapphire/utilities": "npm:^3.18.2"
+    "@favware/cliff-jumper": "npm:^6.1.0"
+    "@sapphire/utilities": "npm:^4.0.0"
     "@skyra/i18next-backend": "workspace:^"
-    discord-api-types: "npm:^0.38.8"
-    i18next: "npm:^22.5.1"
-    tslib: "npm:^2.8.1"
-    tsup: "npm:^8.5.0"
-    typescript: "npm:~5.8.3"
+    "@vitest/coverage-v8": "npm:^5.1.2"
+    discord-api-types: "npm:^0.38.62"
+    i18next: "npm:^27.2.11"
+    tsdown: "npm:^0.23.8"
+    tslib: "npm:^2.9.1"
+    typescript: "npm:~7.0.2"
+    vite: "npm:^8.4.1"
+    vitest: "npm:^5.1.2"
   languageName: unknown
   linkType: soft
 
@@ -3727,6 +3737,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"discord-api-types@npm:^0.38.62":
+  version: 0.38.62
+  resolution: "discord-api-types@npm:0.38.62"
+  checksum: 10/d08145df1040086ca526adc4a6fd6b9058b574b4b9884f05560190765a9137c5685b6c9dcb621b23112a1e2bde64b28d3b35c94e525c8cafb6abf7d8472054b6
+  languageName: node
+  linkType: hard
+
 "dot-prop@npm:^5.1.0":
   version: 5.3.0
   resolution: "dot-prop@npm:5.3.0"
@@ -4636,15 +4653,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"i18next@npm:^22.5.1":
-  version: 22.5.1
-  resolution: "i18next@npm:22.5.1"
-  dependencies:
-    "@babel/runtime": "npm:^7.20.6"
-  checksum: 10/ab1a0adee97911917fc46fb4216b8eb7c4ec0a243966609dda6a384e4b22acd25386a817dc51146328d5272ce1c6133558361788ebc4a36fbca250b8b3e90bd1
-  languageName: node
-  linkType: hard
-
 "i18next@npm:^25.6.1":
   version: 25.6.1
   resolution: "i18next@npm:25.6.1"
@@ -4656,6 +4664,18 @@ __metadata:
     typescript:
       optional: true
   checksum: 10/a4622a0dc37eed0ae79f8814cae8dcf8206b011e618f109a1497815364d293b5c80e177722cfbcd2577aca8a163af861ff142012bc2957240cd2efc65e57805c
+  languageName: node
+  linkType: hard
+
+"i18next@npm:^27.2.11":
+  version: 27.2.11
+  resolution: "i18next@npm:27.2.11"
+  peerDependencies:
+    typescript: ^5 || ^6 || ^7
+  peerDependenciesMeta:
+    typescript:
+      optional: true
+  checksum: 10/1986d1d94d01946cf205b51524ecdaeeda5362dd6d707c1685c92d858e985a365adf8b1b948b0a0b8494e1310ac9df019fa710126e5fcfc7ccef853448fc7b3a
   languageName: node
   linkType: hard
 
@@ -7205,6 +7225,13 @@ __metadata:
   version: 2.8.1
   resolution: "tslib@npm:2.8.1"
   checksum: 10/3e2e043d5c2316461cb54e5c7fe02c30ef6dccb3384717ca22ae5c6b5bc95232a6241df19c622d9c73b809bea33b187f6dbc73030963e29950c2141bc32a79f7
+  languageName: node
+  linkType: hard
+
+"tslib@npm:^2.9.1":
+  version: 2.9.1
+  resolution: "tslib@npm:2.9.1"
+  checksum: 10/20aa8c3282c88f8dd1bf0a62c5b1aa03b35998cbc6db4780f6e84d593ba4ffe232bd967916c6e0f96b9e5d719dade9e329d1b2cfede31043481d8fd13f10ca5f
   languageName: node
   linkType: hard
 

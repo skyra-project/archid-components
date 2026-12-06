@@ -25,7 +25,7 @@ addFormatters(
 //       - `InitOptions.preload`
 //
 // Furthermore, the following defaults are applied for convenience:
-// - `InitOptions.initImmediate`: `false`
+// - `InitOptions.initAsync`: `false`
 // - `InitOptions.interpolation.escapeValue`: `false`
 // - `InitOptions.interpolation.skipOnVariables`: `false`
 // - `InitOptions.ignoreJSONStructure`: `false`
@@ -34,32 +34,64 @@ addFormatters(
 await init();
 ```
 
-### Definition
+### Default locale
 
-```typescript
-import { T, FT } from '@skyra/http-framework-i18n';
+Command names and descriptions are written in the default locale, which every other locale (and any unsupported one) falls back to. It is `en-US` unless the `HFX_DEFAULT_LOCALE` environment variable names another locale Discord supports, such as `es-ES`. It is read when used, so a `.env` file loaded after importing this package applies, and `getDefaultLocale()` returns it.
 
-export const InvalidInput = T('path/to/file:invalidInput');
-export const AddResult = FT<{ left: number; right: number; result: number }>('path/to/file:addResult');
+### Types
+
+Keys are strings such as `'commands/shared:infoName'`. Generate their types from the default locale with [`@skyra/i18next-type-generator`](https://www.npmjs.com/package/@skyra/i18next-type-generator), and `t` and the helpers below check each key, return its value and require its interpolation arguments:
+
+```bash
+i18next-type-generator --default-namespace globals src/locales/en-US src/@types/i18next.d.ts
 ```
+
+Pass the same default namespace to `init({ defaultNS: 'globals' })`: otherwise i18next uses the first namespace `load` found. Keys of the default namespace can then be used without a prefix. Without a typed default namespace, keys need one.
+
+Without generated types, keys are plain strings.
 
 ### Consumption
 
 ```typescript
-import { getSupportedLanguageName, getSupportedUserLanguageName, getT, resolveKey, resolveUserKey } from '@skyra/http-framework-i18n';
+import { getSupportedLanguageName, getSupportedLanguageT, getSupportedUserLanguageT, getT } from '@skyra/http-framework-i18n';
 
 // Get the name of the supported guild language, falling back to the user's on DMs:
 const guildLanguage = getSupportedLanguageName(interaction);
 
-// Get the name of the supported user language:
-const userLanguage = getSupportedUserLanguageName(interaction);
-
 // Get the function to get a translated key:
 const t = getT(guildLanguage);
+const content = t('commands/shared:invalidInput');
 
-// Resolving a given key, this calls `getT` and `getSupportedLanguageName` under the hood:
-const content = resolveKey(interaction, InvalidInput);
-
-// Resolving a given key, this calls `getT` and `getSupportedUserLanguageName` under the hood:
-const content = resolveUserKey(interaction, AddResult, { left: 5, right: 10, result: 15 });
+// Or, in one step, for the guild's language (falling back to the user's on DMs) or the user's:
+const content = getSupportedLanguageT(interaction)('commands/shared:invalidInput');
+const content = getSupportedUserLanguageT(interaction)('commands/math:addResult', { left: 5, right: 10, result: 15 });
 ```
+
+### Command localization
+
+```typescript
+import { localize, localizeChoice, localizeCommand } from '@skyra/http-framework-i18n';
+import { ApplicationCommandOptionType } from 'discord-api-types/v10';
+
+// Localize a whole chat input command from a namespace, reading `name`, `description`, `ruleShowDescription`,
+// `optionsRuleName`, `optionsRuleChoicesCapitals` and so on:
+const data = localizeCommand(
+	{
+		name: 'automod',
+		options: [
+			{
+				name: 'rule',
+				type: ApplicationCommandOptionType.SubcommandGroup,
+				options: [{ name: 'show', type: ApplicationCommandOptionType.Subcommand }]
+			}
+		]
+	},
+	'commands/automod'
+);
+
+// Or build the fields one by one:
+const option = { type: ApplicationCommandOptionType.String, ...localize('commands/automod:optionsRule') };
+const choice = localizeChoice('commands/automod:optionsRuleChoicesCapitals', 'capitals');
+```
+
+Localizations never include the default locale, locales that only fall back to another locale, empty strings, or strings equal to the default locale's.
