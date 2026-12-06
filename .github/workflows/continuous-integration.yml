@@ -13,15 +13,21 @@ jobs:
     with:
       script-name: oxlint --type-aware --format=github packages
 
+  # Typechecking needs the workspace packages' declarations, which building writes
   build:
-    name: Building
-    uses: sapphiredev/.github/.github/workflows/reusable-build.yml@main
-
-  typecheck:
-    name: Typechecking
-    uses: sapphiredev/.github/.github/workflows/reusable-yarn-job.yml@main
-    with:
-      script-name: typecheck:ci
+    name: Build & Typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Project
+        uses: actions/checkout@v6
+      - name: Install dependencies
+        uses: sapphiredev/.github/actions/install-yarn-dependencies@main
+        with:
+          node-version: 24
+      - name: Build
+        run: yarn build
+      - name: Typecheck
+        run: yarn typecheck
 
   # reusable-tests.yml doesn't keep the coverage report, which codecov needs
   test:
