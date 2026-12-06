@@ -1,6 +1,6 @@
 import { EmbedBuilder, time, TimestampStyles } from '@discordjs/builders';
 import { Command, container, RegisterCommand } from '@skyra/http-framework';
-import { applyLocalizedBuilder, getSupportedUserLanguageT, type TFunction } from '@skyra/http-framework-i18n';
+import { applyLocalizedBuilder, getSupportedUserLanguageT, type LocaleTFunction } from '@skyra/http-framework-i18n';
 import {
 	ButtonStyle,
 	ComponentType,
@@ -25,7 +25,7 @@ export class SharedCommand extends Command {
 		return interaction.reply({ embeds: [embed.toJSON()], components, flags: MessageFlags.Ephemeral });
 	}
 
-	private getUptimeStatistics(t: TFunction): APIEmbedField {
+	private getUptimeStatistics(t: LocaleTFunction): APIEmbedField {
 		const now = Date.now();
 		const nowSeconds = Math.round(now / 1000);
 
@@ -38,7 +38,7 @@ export class SharedCommand extends Command {
 		};
 	}
 
-	private getServerUsageStatistics(t: TFunction): APIEmbedField {
+	private getServerUsageStatistics(t: LocaleTFunction): APIEmbedField {
 		const usage = process.memoryUsage();
 
 		return {
@@ -51,7 +51,7 @@ export class SharedCommand extends Command {
 		};
 	}
 
-	private getComponents(t: TFunction) {
+	private getComponents(t: LocaleTFunction) {
 		const url = getInvite();
 		const support = this.getSupportComponent(t);
 		const github = this.getGitHubComponent(t);
@@ -67,7 +67,7 @@ export class SharedCommand extends Command {
 		return { type: ComponentType.ActionRow, components };
 	}
 
-	private getSupportComponent(t: TFunction): APIComponentInMessageActionRow {
+	private getSupportComponent(t: LocaleTFunction): APIComponentInMessageActionRow {
 		return {
 			type: ComponentType.Button,
 			style: ButtonStyle.Link,
@@ -77,7 +77,7 @@ export class SharedCommand extends Command {
 		};
 	}
 
-	private getInviteComponent(t: TFunction, url: string): APIComponentInMessageActionRow {
+	private getInviteComponent(t: LocaleTFunction, url: string): APIComponentInMessageActionRow {
 		return {
 			type: ComponentType.Button,
 			style: ButtonStyle.Link,
@@ -87,7 +87,7 @@ export class SharedCommand extends Command {
 		};
 	}
 
-	private getGitHubComponent(t: TFunction): APIComponentInMessageActionRow {
+	private getGitHubComponent(t: LocaleTFunction): APIComponentInMessageActionRow {
 		return {
 			type: ComponentType.Button,
 			style: ButtonStyle.Link,
@@ -97,7 +97,7 @@ export class SharedCommand extends Command {
 		};
 	}
 
-	private getDonateComponent(t: TFunction): APIComponentInMessageActionRow {
+	private getDonateComponent(t: LocaleTFunction): APIComponentInMessageActionRow {
 		return {
 			type: ComponentType.Button,
 			style: ButtonStyle.Link,
