@@ -1,4 +1,4 @@
 {
 	"extends": "../../tsconfig.eslint.json",
-	"include": ["src", "tsup.config.ts"]
+	"include": ["src", "tsdown.config.ts"]
 }

@@ -40,8 +40,8 @@
 	},
 	"scripts": {
 		"test": "yarn run -T oxlint --type-aware src",
-		"build": "tsup",
-		"watch": "tsup --watch",
+		"build": "tsdown",
+		"watch": "tsdown --watch",
 		"typecheck": "tsc -p tsconfig.eslint.json",
 		"lint": "yarn run -T oxlint --type-aware --fix src",
 		"prepack": "yarn build",
@@ -54,8 +54,7 @@
 	},
 	"devDependencies": {
 		"@favware/cliff-jumper": "^6.1.0",
-		"esbuild-plugin-version-injector": "^1.2.1",
-		"tsup": "^8.5.1",
+		"tsdown": "^0.23.8",
 		"typescript": "~5.8.3"
 	},
 	"engines": {

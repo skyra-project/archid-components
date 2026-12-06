@@ -37,8 +37,8 @@
 		"access": "public"
 	},
 	"scripts": {
-		"build": "tsup",
-		"watch": "tsup --watch",
+		"build": "tsdown",
+		"watch": "tsdown --watch",
 		"typecheck": "tsc -p tsconfig.eslint.json",
 		"lint": "yarn run -T oxlint --type-aware --fix src",
 		"prepack": "yarn build",
@@ -52,7 +52,7 @@
 		"@favware/cliff-jumper": "^6.1.0",
 		"@types/node": "22.15.21",
 		"i18next": "^25.10.10",
-		"tsup": "^8.5.1",
+		"tsdown": "^0.23.8",
 		"typescript": "~5.8.3"
 	},
 	"engines": {
