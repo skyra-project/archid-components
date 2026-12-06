@@ -26,32 +26,19 @@
 	],
 	"type": "module",
 	"sideEffects": [
-		"./dist/esm/setup.js",
-		"./dist/cjs/setup.cjs"
+		"./dist/esm/setup.js"
 	],
-	"main": "dist/cjs/index.cjs",
+	"main": "dist/esm/index.js",
 	"module": "dist/esm/index.js",
-	"types": "dist/cjs/index.d.cts",
+	"types": "dist/esm/index.d.ts",
 	"exports": {
 		".": {
-			"import": {
-				"types": "./dist/esm/index.d.ts",
-				"default": "./dist/esm/index.js"
-			},
-			"require": {
-				"types": "./dist/cjs/index.d.cts",
-				"default": "./dist/cjs/index.cjs"
-			}
+			"types": "./dist/esm/index.d.ts",
+			"default": "./dist/esm/index.js"
 		},
 		"./setup": {
-			"import": {
-				"types": "./dist/esm/setup.d.ts",
-				"default": "./dist/esm/setup.js"
-			},
-			"require": {
-				"types": "./dist/cjs/setup.d.cts",
-				"default": "./dist/cjs/setup.cjs"
-			}
+			"types": "./dist/esm/setup.d.ts",
+			"default": "./dist/esm/setup.js"
 		}
 	},
 	"publishConfig": {
@@ -80,6 +67,6 @@
 		"vitest": "^4.1.12"
 	},
 	"engines": {
-		"node": ">=18"
+		"node": ">=24"
 	}
 }

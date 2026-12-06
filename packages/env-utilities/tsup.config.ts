@@ -8,6 +8,6 @@ const defaultOptions: Options = {
 };
 
 export default createTsupConfig({
-	cjsOptions: defaultOptions,
+	cjsOptions: { disabled: true },
 	esmOptions: defaultOptions
 });
