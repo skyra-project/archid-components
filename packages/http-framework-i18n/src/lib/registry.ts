@@ -1,10 +1,10 @@
+import type { PathLike } from 'node:fs';
+import { opendir } from 'node:fs/promises';
+import { join } from 'node:path';
 import { Collection } from '@discordjs/collection';
 import { Backend } from '@skyra/i18next-backend';
 import { Locale, type LocaleString } from 'discord-api-types/v10';
 import i18next, { getFixedT, type InitOptions } from 'i18next';
-import type { PathLike } from 'node:fs';
-import { opendir } from 'node:fs/promises';
-import { join } from 'node:path';
 import type { LocaleNamespaces, LocaleTFunction } from './types.js';
 
 i18next.use(Backend);

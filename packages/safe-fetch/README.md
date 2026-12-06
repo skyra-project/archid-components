@@ -1,11 +1,12 @@
 # `@skyra/safe-fetch`
 
-A fetch wrapper on top of Rust's Result, powered by [`@sapphire/result`](https://www.npmjs.com/package/@sapphire/result).
+A fetch wrapper on top of Rust's Result, powered by
+[`@sapphire/result`](https://www.npmjs.com/package/@sapphire/result).
 
 ## Features
 
--   Powered by the native `fetch` function
--   CJS and ESM support
+- Powered by the native `fetch` function
+- CJS and ESM support
 
 ## Usage
 

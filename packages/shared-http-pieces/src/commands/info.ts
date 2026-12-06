@@ -1,3 +1,4 @@
+import { cpus, uptime, type CpuInfo } from 'node:os';
 import { EmbedBuilder, time, TimestampStyles } from '@discordjs/builders';
 import { Command, container, RegisterCommand } from '@skyra/http-framework';
 import { applyLocalizedBuilder, getSupportedUserLanguageT, type LocaleTFunction } from '@skyra/http-framework-i18n';
@@ -9,7 +10,6 @@ import {
 	type APIComponentInMessageActionRow,
 	type APIEmbedField
 } from 'discord-api-types/v10';
-import { cpus, uptime, type CpuInfo } from 'node:os';
 import { LanguageKeys } from '../lib/i18n/LanguageKeys.js';
 import { getInvite, getRepository } from '../lib/information.js';
 

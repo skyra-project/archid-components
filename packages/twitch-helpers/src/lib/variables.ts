@@ -1,5 +1,5 @@
-import { envIsNullish, envParseString, type EnvString } from '@skyra/env-utilities';
 import { platform, release } from 'node:os';
+import { envIsNullish, envParseString, type EnvString } from '@skyra/env-utilities';
 import { version } from './constants.js';
 
 let ClientId: string | null | undefined = undefined;

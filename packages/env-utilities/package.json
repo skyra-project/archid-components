@@ -2,12 +2,36 @@
 	"name": "@skyra/env-utilities",
 	"version": "2.0.1",
 	"description": "Functional utilities for reading and parsing environmental variables",
-	"author": "@skyra",
+	"keywords": [
+		"api",
+		"discord",
+		"http",
+		"skyra",
+		"ts",
+		"typescript",
+		"yarn"
+	],
+	"bugs": {
+		"url": "https://github.com/skyra-project/archid-components/issues"
+	},
 	"license": "Apache-2.0",
+	"author": "@skyra",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/skyra-project/archid-components.git",
+		"directory": "packages/env-utilities"
+	},
+	"files": [
+		"dist/"
+	],
+	"type": "module",
+	"sideEffects": [
+		"./dist/esm/setup.js",
+		"./dist/cjs/setup.cjs"
+	],
 	"main": "dist/cjs/index.cjs",
 	"module": "dist/esm/index.js",
 	"types": "dist/cjs/index.d.cts",
-	"type": "module",
 	"exports": {
 		".": {
 			"import": {
@@ -30,10 +54,9 @@
 			}
 		}
 	},
-	"sideEffects": [
-		"./dist/esm/setup.js",
-		"./dist/cjs/setup.cjs"
-	],
+	"publishConfig": {
+		"access": "public"
+	},
 	"scripts": {
 		"test": "vitest run",
 		"build": "tsup",
@@ -48,32 +71,6 @@
 		"dotenv": "^17.4.2",
 		"dotenv-expand": "^12.0.3"
 	},
-	"repository": {
-		"type": "git",
-		"url": "git+https://github.com/skyra-project/archid-components.git",
-		"directory": "packages/env-utilities"
-	},
-	"files": [
-		"dist/"
-	],
-	"engines": {
-		"node": ">=18"
-	},
-	"keywords": [
-		"discord",
-		"api",
-		"http",
-		"skyra",
-		"typescript",
-		"ts",
-		"yarn"
-	],
-	"bugs": {
-		"url": "https://github.com/skyra-project/archid-components/issues"
-	},
-	"publishConfig": {
-		"access": "public"
-	},
 	"devDependencies": {
 		"@favware/cliff-jumper": "^6.1.0",
 		"@vitest/coverage-v8": "^4.1.12",
@@ -81,5 +78,8 @@
 		"tsup": "^8.5.1",
 		"typescript": "~5.8.3",
 		"vitest": "^4.1.12"
+	},
+	"engines": {
+		"node": ">=18"
 	}
 }

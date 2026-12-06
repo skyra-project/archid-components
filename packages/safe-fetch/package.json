@@ -1,66 +1,66 @@
 {
-  "name": "@skyra/safe-fetch",
-  "version": "1.1.4",
-  "description": "A fetch wrapper on top of Rust's Result",
-  "author": "@skyra",
-  "license": "Apache-2.0",
-  "main": "dist/cjs/index.cjs",
-  "module": "dist/esm/index.js",
-  "types": "dist/cjs/index.d.cts",
-  "type": "module",
-  "exports": {
-    "import": {
-      "types": "./dist/esm/index.d.ts",
-      "default": "./dist/esm/index.js"
-    },
-    "require": {
-      "types": "./dist/cjs/index.d.cts",
-      "default": "./dist/cjs/index.cjs"
-    }
-  },
-  "sideEffects": false,
-  "scripts": {
-    "test": "yarn run -T oxlint --type-aware src",
-    "build": "tsup",
-    "watch": "tsup --watch",
-    "typecheck": "tsc -p tsconfig.eslint.json",
-    "lint": "yarn run -T oxlint --type-aware --fix src",
-    "prepack": "yarn build",
-    "bump": "cliff-jumper",
-    "check-update": "cliff-jumper --dry-run"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/skyra-project/archid-components.git",
-    "directory": "packages/safe-fetch"
-  },
-  "files": [
-    "dist/"
-  ],
-  "engines": {
-    "node": ">=24"
-  },
-  "keywords": [
-    "discord",
-    "api",
-    "http",
-    "skyra",
-    "typescript",
-    "ts",
-    "yarn"
-  ],
-  "bugs": {
-    "url": "https://github.com/skyra-project/archid-components/issues"
-  },
-  "publishConfig": {
-    "access": "public"
-  },
-  "dependencies": {
-    "@sapphire/result": "^3.1.0"
-  },
-  "devDependencies": {
-    "@favware/cliff-jumper": "^6.1.0",
-    "tsup": "^8.5.1",
-    "typescript": "~5.8.3"
-  }
+	"name": "@skyra/safe-fetch",
+	"version": "1.1.4",
+	"description": "A fetch wrapper on top of Rust's Result",
+	"keywords": [
+		"api",
+		"discord",
+		"http",
+		"skyra",
+		"ts",
+		"typescript",
+		"yarn"
+	],
+	"bugs": {
+		"url": "https://github.com/skyra-project/archid-components/issues"
+	},
+	"license": "Apache-2.0",
+	"author": "@skyra",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/skyra-project/archid-components.git",
+		"directory": "packages/safe-fetch"
+	},
+	"files": [
+		"dist/"
+	],
+	"type": "module",
+	"sideEffects": false,
+	"main": "dist/cjs/index.cjs",
+	"module": "dist/esm/index.js",
+	"types": "dist/cjs/index.d.cts",
+	"exports": {
+		"import": {
+			"types": "./dist/esm/index.d.ts",
+			"default": "./dist/esm/index.js"
+		},
+		"require": {
+			"types": "./dist/cjs/index.d.cts",
+			"default": "./dist/cjs/index.cjs"
+		}
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"scripts": {
+		"test": "yarn run -T oxlint --type-aware src",
+		"build": "tsup",
+		"watch": "tsup --watch",
+		"typecheck": "tsc -p tsconfig.eslint.json",
+		"lint": "yarn run -T oxlint --type-aware --fix src",
+		"prepack": "yarn build",
+		"bump": "cliff-jumper",
+		"check-update": "cliff-jumper --dry-run"
+	},
+	"dependencies": {
+		"@sapphire/result": "^3.1.0"
+	},
+	"devDependencies": {
+		"@favware/cliff-jumper": "^6.1.0",
+		"tsup": "^8.5.1",
+		"typescript": "~5.8.3"
+	},
+	"engines": {
+		"node": ">=24"
+	}
 }

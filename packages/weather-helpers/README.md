@@ -4,7 +4,7 @@ Very basic weather helper functions for several ArchId bots to ensure we do not 
 
 ## Features
 
--   Powered by the `@skyra/safe-fetch` package
+- Powered by the `@skyra/safe-fetch` package
 
 ## Usage
 

@@ -30,4 +30,5 @@ container.influx = new InfluxClient({
 ```
 
 > [!IMPORTANT]
-> In order to manual registering to work as intended, you must register the instance in `container.influx` as shown above.
+> In order to manual registering to work as intended, you must register the instance in `container.influx` as shown
+> above.

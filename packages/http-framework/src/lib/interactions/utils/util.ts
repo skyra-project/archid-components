@@ -1,3 +1,4 @@
+import type { ServerResponse } from 'node:http';
 import { container } from '@sapphire/pieces';
 import { AsyncResult } from '@sapphire/result';
 import {
@@ -9,7 +10,6 @@ import {
 	type APIMessageComponentButtonInteraction,
 	type APIUserApplicationCommandInteraction
 } from 'discord-api-types/v10';
-import type { ServerResponse } from 'node:http';
 import { HttpCodes } from '../../api/HttpCodes.js';
 import { ErrorMessages } from '../../utils/constants.js';
 import {
@@ -27,8 +27,8 @@ import {
 	type BaseInteractionType
 } from '../structures/interactions/index.js';
 import { HttpInteractionResponder } from '../structures/responders/HttpInteractionResponder.js';
-import { RestInteractionResponder } from '../structures/responders/RestInteractionResponder.js';
 import type { InteractionResponder } from '../structures/responders/InteractionResponder.js';
+import { RestInteractionResponder } from '../structures/responders/RestInteractionResponder.js';
 import type { DiscordError } from './util-types.js';
 
 export function makeInteraction<T extends BaseInteractionType>(responder: InteractionResponder, interaction: T): TransformRaw<T>;

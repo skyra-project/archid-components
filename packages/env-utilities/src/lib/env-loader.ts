@@ -1,7 +1,7 @@
-import { config, type DotenvConfigOptions, type DotenvConfigOutput, type DotenvParseOutput } from 'dotenv';
-import { expand } from 'dotenv-expand';
 import { basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { config, type DotenvConfigOptions, type DotenvConfigOutput, type DotenvParseOutput } from 'dotenv';
+import { expand } from 'dotenv-expand';
 
 export interface EnvLoaderOptions extends Omit<DotenvConfigOptions, 'path'> {
 	/**

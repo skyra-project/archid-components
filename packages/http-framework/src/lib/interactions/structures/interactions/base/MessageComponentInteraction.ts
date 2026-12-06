@@ -1,5 +1,5 @@
-import type { AsyncResult } from '@sapphire/result';
 import { container } from '@sapphire/pieces';
+import type { AsyncResult } from '@sapphire/result';
 import {
 	InteractionResponseType,
 	Routes,

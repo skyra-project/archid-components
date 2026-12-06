@@ -1,7 +1,7 @@
-import { none, ok, some, type Option } from '@sapphire/result';
-import { Json, safeFetch, type AsyncFetchResult, type FetchError } from '@skyra/safe-fetch';
 import { createHmac, type BinaryLike } from 'node:crypto';
 import { URL } from 'node:url';
+import { none, ok, some, type Option } from '@sapphire/result';
+import { Json, safeFetch, type AsyncFetchResult, type FetchError } from '@skyra/safe-fetch';
 import { BaseUrlHelix } from './constants.js';
 import { TwitchEventSubTypes } from './enums.js';
 import { isSignatureEqual } from './signature.js';

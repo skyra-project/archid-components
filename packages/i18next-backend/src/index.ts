@@ -1,7 +1,7 @@
-import type { BackendModule, InitOptions, ReadCallback, ResourceKey, Services } from 'i18next';
 import { readFileSync, type PathLike } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import type { BackendModule, InitOptions, ReadCallback, ResourceKey, Services } from 'i18next';
 
 export class Backend<T = object> implements BackendModule<Backend.Options<T>> {
 	public readonly type = 'backend';

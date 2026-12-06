@@ -1,5 +1,5 @@
-import type { AsyncResult } from '@sapphire/result';
 import { container } from '@sapphire/pieces';
+import type { AsyncResult } from '@sapphire/result';
 import { InteractionResponseType, Routes, type APIModalSubmitInteraction, type RESTPostAPIInteractionFollowupResult } from 'discord-api-types/v10';
 import type { AsyncDiscordResult, ReplyError } from '../../utils/util-types.js';
 import { resultFromDiscord } from '../../utils/util.js';

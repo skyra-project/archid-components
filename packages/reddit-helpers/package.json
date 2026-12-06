@@ -2,19 +2,42 @@
 	"name": "@skyra/reddit-helpers",
 	"version": "1.2.1",
 	"description": "Very basic Reddit helper functions used across several ArchId bots",
-	"author": "@skyra",
+	"keywords": [
+		"api",
+		"discord",
+		"http",
+		"skyra",
+		"ts",
+		"typescript",
+		"yarn"
+	],
+	"bugs": {
+		"url": "https://github.com/skyra-project/archid-components/issues"
+	},
 	"license": "Apache-2.0",
+	"author": "@skyra",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/skyra-project/archid-components.git",
+		"directory": "packages/reddit-helpers"
+	},
+	"files": [
+		"dist/"
+	],
+	"type": "module",
+	"sideEffects": false,
 	"main": "dist/esm/index.js",
 	"module": "dist/esm/index.js",
 	"types": "dist/esm/index.d.ts",
-	"type": "module",
 	"exports": {
 		"import": {
 			"types": "./dist/esm/index.d.ts",
 			"default": "./dist/esm/index.js"
 		}
 	},
-	"sideEffects": false,
+	"publishConfig": {
+		"access": "public"
+	},
 	"scripts": {
 		"test": "yarn run -T oxlint --type-aware src",
 		"build": "tsup",
@@ -24,32 +47,6 @@
 		"prepack": "yarn build",
 		"bump": "cliff-jumper",
 		"check-update": "cliff-jumper --dry-run"
-	},
-	"repository": {
-		"type": "git",
-		"url": "git+https://github.com/skyra-project/archid-components.git",
-		"directory": "packages/reddit-helpers"
-	},
-	"files": [
-		"dist/"
-	],
-	"engines": {
-		"node": ">=24"
-	},
-	"keywords": [
-		"discord",
-		"api",
-		"http",
-		"skyra",
-		"typescript",
-		"ts",
-		"yarn"
-	],
-	"bugs": {
-		"url": "https://github.com/skyra-project/archid-components/issues"
-	},
-	"publishConfig": {
-		"access": "public"
 	},
 	"dependencies": {
 		"@discordjs/formatters": "^0.6.2",
@@ -65,5 +62,8 @@
 		"esbuild-plugin-version-injector": "^1.2.1",
 		"tsup": "^8.5.1",
 		"typescript": "~5.8.3"
+	},
+	"engines": {
+		"node": ">=24"
 	}
 }

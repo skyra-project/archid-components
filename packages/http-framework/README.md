@@ -1,21 +1,24 @@
 # `@skyra/http-framework`
 
-A powerful HTTP framework for building your Discord bots, powered by [`node:http`], [`@discordjs/rest`], and [`@sapphire/pieces`].
+A powerful HTTP framework for building your Discord bots, powered by [`node:http`], [`@discordjs/rest`], and
+[`@sapphire/pieces`].
 
 ## Features
 
--   Support for reloading and unloading commands
--   Support for attachment responses
--   Seamless integration with low-level libraries
--   Thin wrapper on top of raw data for maximum performance
+- Support for reloading and unloading commands
+- Support for attachment responses
+- Seamless integration with low-level libraries
+- Thin wrapper on top of raw data for maximum performance
 
 ## Usage
 
-This library can handle both HTTP interactions and registering commands both globally and per guild using an integrated design powered by decorators.
+This library can handle both HTTP interactions and registering commands both globally and per guild using an integrated
+design powered by decorators.
 
 ### Command
 
-The Command is a piece that runs for all chat input and context menu interactions, including auto-complete (since this one is sort of part of the former). Registering the commands happens with decorators:
+The Command is a piece that runs for all chat input and context menu interactions, including auto-complete (since this
+one is sort of part of the former). Registering the commands happens with decorators:
 
 ```typescript
 import { Command, RegisterCommand } from '@skyra/http-framework';
@@ -84,7 +87,9 @@ interface Args {
 
 ### Client
 
-The `Client` class contains the HTTP server, powered by [`node:http`], it also registers a handler that processes whether or not the HTTP request comes from Discord and processes the information accordingly, handling the heavyweight in the background.
+The `Client` class contains the HTTP server, powered by [`node:http`], it also registers a handler that processes
+whether or not the HTTP request comes from Discord and processes the information accordingly, handling the heavyweight
+in the background.
 
 ```typescript
 import { Client } from '@skyra/http-framework';
@@ -101,13 +106,17 @@ await client.load();
 await client.listen({ port: 3000 });
 ```
 
-A bot that also connects to the gateway can share its REST (and its rate limits) by passing it as `rest`, such as `new Client({ rest: core.rest })` for a `@discordjs/core` client; interactions still arrive over HTTP only.
+A bot that also connects to the gateway can share its REST (and its rate limits) by passing it as `rest`, such as
+`new Client({ rest: core.rest })` for a `@discordjs/core` client; interactions still arrive over HTTP only.
 
-With `replyMode: 'rest'`, replies go to Discord's interaction callback endpoint through that REST: once the router finds the command or handler, it answers Discord's HTTP request with 202 and runs it. Reply methods resolve to a `Result` in either mode, an `Err` when the reply failed.
+With `replyMode: 'rest'`, replies go to Discord's interaction callback endpoint through that REST: once the router finds
+the command or handler, it answers Discord's HTTP request with 202 and runs it. Reply methods resolve to a `Result` in
+either mode, an `Err` when the reply failed.
 
 ### ApplicationCommandRegistry
 
-The `ApplicationCommandRegistry` is `@skyra/http-framework`'s centralized registry and uses [`@discordjs/rest`] to register them in Discord.
+The `ApplicationCommandRegistry` is `@skyra/http-framework`'s centralized registry and uses [`@discordjs/rest`] to
+register them in Discord.
 
 ```typescript
 // Assuming you have the code above, and that you called `client.load()`:
@@ -119,7 +128,9 @@ await client.registry.pushGlobalCommands();
 await client.registry.pushGuildRestrictedCommands();
 ```
 
-Before each registration the commands are checked against Discord's limits (name and description lengths, at most 25 options and choices, 8,000 characters per command counting each field at its longest localization); a command that breaks one throws instead of being sent. `validateCommand` and `getCommandSize` are exported for scripts.
+Before each registration the commands are checked against Discord's limits (name and description lengths, at most 25
+options and choices, 8,000 characters per command counting each field at its longest localization); a command that
+breaks one throws instead of being sent. `validateCommand` and `getCommandSize` are exported for scripts.
 
 However, if you want to use the registry without the client, you can do so:
 

@@ -2,19 +2,42 @@
 	"name": "@skyra/logger",
 	"version": "2.0.4",
 	"description": "A lightweight logger system with level support",
-	"author": "@skyra",
+	"keywords": [
+		"api",
+		"discord",
+		"http",
+		"skyra",
+		"ts",
+		"typescript",
+		"yarn"
+	],
+	"bugs": {
+		"url": "https://github.com/skyra-project/archid-components/issues"
+	},
 	"license": "Apache-2.0",
+	"author": "@skyra",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/skyra-project/archid-components.git",
+		"directory": "packages/logger"
+	},
+	"files": [
+		"dist/"
+	],
+	"type": "module",
+	"sideEffects": false,
 	"main": "dist/esm/index.js",
 	"module": "dist/esm/index.js",
 	"types": "dist/esm/index.d.ts",
-	"type": "module",
 	"exports": {
 		"import": {
 			"types": "./dist/esm/index.d.ts",
 			"default": "./dist/esm/index.js"
 		}
 	},
-	"sideEffects": false,
+	"publishConfig": {
+		"access": "public"
+	},
 	"scripts": {
 		"test": "vitest run",
 		"build": "tsup",
@@ -25,32 +48,6 @@
 		"bump": "cliff-jumper",
 		"check-update": "cliff-jumper --dry-run"
 	},
-	"repository": {
-		"type": "git",
-		"url": "git+https://github.com/skyra-project/archid-components.git",
-		"directory": "packages/logger"
-	},
-	"files": [
-		"dist/"
-	],
-	"engines": {
-		"node": ">=18"
-	},
-	"keywords": [
-		"discord",
-		"api",
-		"http",
-		"skyra",
-		"typescript",
-		"ts",
-		"yarn"
-	],
-	"bugs": {
-		"url": "https://github.com/skyra-project/archid-components/issues"
-	},
-	"publishConfig": {
-		"access": "public"
-	},
 	"dependencies": {
 		"colorette": "^2.0.20"
 	},
@@ -60,5 +57,8 @@
 		"tsup": "^8.5.1",
 		"typescript": "~5.8.3",
 		"vitest": "^4.1.12"
+	},
+	"engines": {
+		"node": ">=18"
 	}
 }

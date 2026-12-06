@@ -2,19 +2,42 @@
 	"name": "@skyra/twitch-helpers",
 	"version": "2.0.2",
 	"description": "Very basic Twitch helper functions used across several ArchId bots",
-	"author": "@skyra",
+	"keywords": [
+		"api",
+		"discord",
+		"http",
+		"skyra",
+		"ts",
+		"typescript",
+		"yarn"
+	],
+	"bugs": {
+		"url": "https://github.com/skyra-project/archid-components/issues"
+	},
 	"license": "Apache-2.0",
+	"author": "@skyra",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/skyra-project/archid-components.git",
+		"directory": "packages/twitch-helpers"
+	},
+	"files": [
+		"dist/"
+	],
+	"type": "module",
+	"sideEffects": false,
 	"main": "dist/esm/index.js",
 	"module": "dist/esm/index.js",
 	"types": "dist/esm/index.d.ts",
-	"type": "module",
 	"exports": {
 		"import": {
 			"types": "./dist/esm/index.d.ts",
 			"default": "./dist/esm/index.js"
 		}
 	},
-	"sideEffects": false,
+	"publishConfig": {
+		"access": "public"
+	},
 	"scripts": {
 		"test": "vitest run",
 		"build": "tsdown",
@@ -24,32 +47,6 @@
 		"prepack": "yarn build",
 		"bump": "cliff-jumper",
 		"check-update": "cliff-jumper --dry-run"
-	},
-	"repository": {
-		"type": "git",
-		"url": "git+https://github.com/skyra-project/archid-components.git",
-		"directory": "packages/twitch-helpers"
-	},
-	"files": [
-		"dist/"
-	],
-	"engines": {
-		"node": ">=24"
-	},
-	"keywords": [
-		"discord",
-		"api",
-		"http",
-		"skyra",
-		"typescript",
-		"ts",
-		"yarn"
-	],
-	"bugs": {
-		"url": "https://github.com/skyra-project/archid-components/issues"
-	},
-	"publishConfig": {
-		"access": "public"
 	},
 	"dependencies": {
 		"@sapphire/result": "^3.1.0",
@@ -63,5 +60,8 @@
 		"typescript": "~7.0.2",
 		"vite": "^8.4.1",
 		"vitest": "^5.1.2"
+	},
+	"engines": {
+		"node": ">=24"
 	}
 }

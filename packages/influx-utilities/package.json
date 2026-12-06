@@ -2,19 +2,42 @@
 	"name": "@skyra/influx-utilities",
 	"version": "1.1.0",
 	"description": "A tiny opinionated abstraction layer for InfluxDB for interacting with a single organization",
-	"author": "@skyra",
+	"keywords": [
+		"api",
+		"discord",
+		"http",
+		"skyra",
+		"ts",
+		"typescript",
+		"yarn"
+	],
+	"bugs": {
+		"url": "https://github.com/skyra-project/archid-components/issues"
+	},
 	"license": "Apache-2.0",
+	"author": "@skyra",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/skyra-project/archid-components.git",
+		"directory": "packages/influx-utilities"
+	},
+	"files": [
+		"dist/"
+	],
+	"type": "module",
+	"sideEffects": false,
 	"main": "dist/esm/index.js",
 	"module": "dist/esm/index.js",
 	"types": "dist/esm/index.d.ts",
-	"type": "module",
 	"exports": {
 		"import": {
 			"types": "./dist/esm/index.d.ts",
 			"default": "./dist/esm/index.js"
 		}
 	},
-	"sideEffects": false,
+	"publishConfig": {
+		"access": "public"
+	},
 	"scripts": {
 		"test": "yarn run -T oxlint --type-aware src",
 		"build": "tsup",
@@ -25,32 +48,6 @@
 		"bump": "cliff-jumper",
 		"check-update": "cliff-jumper --dry-run"
 	},
-	"repository": {
-		"type": "git",
-		"url": "git+https://github.com/skyra-project/archid-components.git",
-		"directory": "packages/influx-utilities"
-	},
-	"files": [
-		"dist/"
-	],
-	"engines": {
-		"node": ">=18"
-	},
-	"keywords": [
-		"discord",
-		"api",
-		"http",
-		"skyra",
-		"typescript",
-		"ts",
-		"yarn"
-	],
-	"bugs": {
-		"url": "https://github.com/skyra-project/archid-components/issues"
-	},
-	"publishConfig": {
-		"access": "public"
-	},
 	"dependencies": {
 		"@influxdata/influxdb-client": "^1.35.0",
 		"@skyra/env-utilities": "workspace:^"
@@ -60,5 +57,8 @@
 		"esbuild-plugin-version-injector": "^1.2.1",
 		"tsup": "^8.5.1",
 		"typescript": "~5.8.3"
+	},
+	"engines": {
+		"node": ">=18"
 	}
 }
