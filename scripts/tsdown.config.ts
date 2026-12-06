@@ -8,7 +8,6 @@ export function createTsdownConfig(options: UserConfig = {}) {
 		entry: ['src/index.ts'],
 		format: 'esm',
 		outDir: 'dist',
-		fixedExtension: false,
 		platform: 'node',
 		target: 'es2024',
 		tsconfig: 'src/tsconfig.json',
