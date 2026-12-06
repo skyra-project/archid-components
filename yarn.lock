@@ -1821,7 +1821,7 @@ __metadata:
     vite: "npm:^8.4.1"
     vitest: "npm:^5.1.2"
   bin:
-    i18next-type-generator: ./dist/esm/cli.js
+    i18next-type-generator: ./dist/cli.js
   languageName: unknown
   linkType: soft
 
