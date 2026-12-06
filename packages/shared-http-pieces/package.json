@@ -67,7 +67,7 @@
 	"devDependencies": {
 		"@favware/cliff-jumper": "^6.1.0",
 		"oxlint": "^1.96.0",
-		"typescript": "~5.8.3"
+		"typescript": "~6.0.3"
 	},
 	"engines": {
 		"node": ">=24",

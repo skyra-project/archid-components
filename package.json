@@ -22,7 +22,7 @@
 		"@commitlint/config-conventional": "^21.3.0",
 		"@favware/cliff-jumper": "^6.1.0",
 		"@favware/npm-deprecate": "^2.0.0",
-		"@sapphire/ts-config": "^5.0.3",
+		"@sapphire/ts-config": "^6.0.0",
 		"@types/node": "22.15.21",
 		"@types/ws": "^8.18.2",
 		"@vitest/coverage-v8": "^5.1.2",
@@ -33,7 +33,7 @@
 		"oxlint": "^1.96.0",
 		"oxlint-tsgolint": "^7.0.2009",
 		"tsdown": "^0.23.8",
-		"typescript": "~5.8.3",
+		"typescript": "~6.0.3",
 		"unplugin-replace": "^0.9.1",
 		"vitest": "^5.1.2"
 	},
