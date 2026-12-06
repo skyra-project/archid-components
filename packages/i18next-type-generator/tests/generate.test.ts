@@ -84,10 +84,10 @@ describe('generateTypes', () => {
 				cwd: fixtures,
 				source: 'en-US',
 				destination: 'i18next.d.ts',
-				format: 'prettier --write',
+				format: 'oxfmt',
 				quiet: true
 			});
-			// The repository's configuration (@sapphire/prettier-config) uses single quotes and no unneeded quotes in keys:
+			// The repository's configuration (.oxfmtrc.json) uses single quotes and no unneeded quotes in keys:
 			expect(result).toContain("'commands/shared': {");
 			expect(result).toContain("infoName: 'info';");
 		});
@@ -100,7 +100,7 @@ describe('generateTypes', () => {
 			source: 'en-US',
 			destination: 'i18next.d.ts',
 			defaultNamespace: 'common',
-			format: 'prettier --write',
+			format: 'oxfmt',
 			quiet: true,
 			check: true
 		});
