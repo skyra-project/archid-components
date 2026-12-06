@@ -3,6 +3,16 @@
 	"editor.useTabStops": true,
 	"editor.insertSpaces": false,
 	"editor.detectIndentation": true,
+	"editor.defaultFormatter": "oxc.oxc-vscode",
+	"editor.formatOnSave": true,
+	"eslint.enable": false,
+	"oxc.fmt.configPath": ".oxfmtrc.json",
+	"editor.codeActionsOnSave": {
+		"source.fixAll.oxc": "always",
+		"source.fixAll": "explicit",
+		"source.fixAll.eslint": "never",
+		"source.organizeImports": "never"
+	},
 	"files.eol": "\n",
 	"powershell.codeFormatting.addWhitespaceAroundPipe": true,
 	"search.exclude": {
