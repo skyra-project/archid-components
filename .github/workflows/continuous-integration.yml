@@ -7,58 +7,33 @@ on:
   pull_request:
 
 jobs:
-  Linting:
-    name: Linting NodeJS
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout Project
-        uses: actions/checkout@v6
-      - name: Use Node.js v20
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: yarn
-          registry-url: https://registry.yarnpkg.com/
-      - name: Install Dependencies
-        run: yarn --immutable
-      - name: Run oxlint
-        run: yarn oxlint --type-aware --format=github packages
+  linting:
+    name: Linting
+    uses: sapphiredev/.github/.github/workflows/reusable-yarn-job.yml@main
+    with:
+      script-name: oxlint --type-aware --format=github packages
 
-  Building:
-    name: Build & Typecheck
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout Project
-        uses: actions/checkout@v6
-      - name: Add problem matchers
-        run: echo "::add-matcher::.github/problemMatchers/tsc.json"
-      - name: Use Node.js v20
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: yarn
-          registry-url: https://registry.yarnpkg.com/
-      - name: Install Dependencies
-        run: yarn --immutable
-      - name: Build code
-        run: yarn build
-      - name: Typecheck code
-        run: yarn typecheck
+  build:
+    name: Building
+    uses: sapphiredev/.github/.github/workflows/reusable-build.yml@main
 
-  UnitTesting:
+  typecheck:
+    name: Typechecking
+    uses: sapphiredev/.github/.github/workflows/reusable-yarn-job.yml@main
+    with:
+      script-name: typecheck:ci
+
+  # reusable-tests.yml doesn't keep the coverage report, which codecov needs
+  test:
     name: Unit Tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Project
         uses: actions/checkout@v6
-      - name: Use Node.js v20
-        uses: actions/setup-node@v6
+      - name: Install dependencies
+        uses: sapphiredev/.github/actions/install-yarn-dependencies@main
         with:
           node-version: 24
-          cache: yarn
-          registry-url: https://registry.yarnpkg.com/
-      - name: Install Dependencies
-        run: yarn --immutable
       - name: Run unit tests
         run: yarn test
       - name: Store code coverage report
@@ -67,9 +42,9 @@ jobs:
           name: coverage
           path: coverage/
 
-  Upload_Coverage_Report:
+  upload-coverage-report:
     name: Upload coverage report to codecov
-    needs: UnitTesting
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Project

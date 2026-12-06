@@ -14,6 +14,7 @@
 		"test": "vitest run",
 		"build": "turbo run build",
 		"typecheck": "turbo run typecheck",
+		"typecheck:ci": "yarn build && yarn typecheck",
 		"update": "yarn upgrade-interactive",
 		"check-update": "turbo run check-update"
 	},
