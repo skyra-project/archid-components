@@ -44,8 +44,8 @@
 		"minimist": "1.2.8"
 	},
 	"lint-staged": {
-		"*": "oxfmt --no-error-on-unmatched-pattern",
-		"*.{mjs,js,ts}": "oxlint --type-aware --fix"
+		"*": "yarn oxfmt --no-error-on-unmatched-pattern",
+		"*.{mjs,js,ts}": "yarn oxlint --type-aware --fix"
 	},
 	"commitlint": {
 		"extends": [
