@@ -1,8 +1,8 @@
 import type { AsyncResult } from '@sapphire/result';
 import { InteractionResponseType, type APIApplicationCommandAutocompleteInteraction } from 'discord-api-types/v10';
+import type { ReplyError } from '../../utils/util-types.js';
 import { BaseInteraction } from './base/BaseInteraction.js';
 import type { AutocompleteResponseData, AutocompleteResponseOptions } from './base/common.js';
-import type { ReplyError } from '../../utils/util-types.js';
 
 export class AutocompleteInteraction extends BaseInteraction<AutocompleteInteraction.Type> {
 	/**

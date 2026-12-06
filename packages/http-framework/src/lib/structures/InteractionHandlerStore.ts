@@ -1,7 +1,7 @@
+import type { ServerResponse } from 'node:http';
 import { container, Store } from '@sapphire/pieces';
 import { Result } from '@sapphire/result';
 import type { APIMessageComponentInteraction, APIModalSubmitInteraction } from 'discord-api-types/v10';
-import type { ServerResponse } from 'node:http';
 import { HttpCodes } from '../api/HttpCodes.js';
 import { acceptInteraction, handleError, rejectInteraction } from '../interactions/utils/util.js';
 import { ErrorMessages } from '../utils/constants.js';

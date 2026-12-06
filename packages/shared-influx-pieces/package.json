@@ -2,12 +2,35 @@
 	"name": "@skyra/shared-influx-pieces",
 	"version": "1.1.0",
 	"description": "The influx pieces for ArchId Network's HTTP-only bots",
-	"author": "@skyra",
+	"keywords": [
+		"api",
+		"discord",
+		"http",
+		"skyra",
+		"ts",
+		"typescript",
+		"yarn"
+	],
+	"bugs": {
+		"url": "https://github.com/skyra-project/archid-components/issues"
+	},
 	"license": "Apache-2.0",
+	"author": "@skyra",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/skyra-project/archid-components.git",
+		"directory": "packages/shared-influx-pieces"
+	},
+	"files": [
+		"dist/"
+	],
+	"type": "module",
+	"sideEffects": [
+		"./dist/register.js"
+	],
 	"main": "dist/index.js",
 	"module": "dist/index.js",
 	"types": "dist/index.d.ts",
-	"type": "module",
 	"exports": {
 		".": {
 			"types": "./dist/index.d.ts",
@@ -18,14 +41,14 @@
 			"import": "./dist/register.js"
 		}
 	},
-	"sideEffects": [
-		"./dist/register.js"
-	],
+	"publishConfig": {
+		"access": "public"
+	},
 	"scripts": {
 		"build": "tsc -b src",
 		"watch": "tsc -b src --watch",
 		"typecheck": "tsc -p tsconfig.eslint.json",
-		"lint": "yarn run -T oxlint --type-aware --fix src",
+		"lint": "oxlint --type-aware --fix src",
 		"prepack": "yarn build",
 		"bump": "cliff-jumper",
 		"check-update": "cliff-jumper --dry-run"
@@ -36,34 +59,12 @@
 		"discord-api-types": "^0.38.8",
 		"tslib": "^2.9.1"
 	},
-	"repository": {
-		"type": "git",
-		"url": "git+https://github.com/skyra-project/archid-components.git",
-		"directory": "packages/shared-influx-pieces"
-	},
-	"files": [
-		"dist/"
-	],
-	"engines": {
-		"node": ">=24"
-	},
-	"keywords": [
-		"discord",
-		"api",
-		"http",
-		"skyra",
-		"typescript",
-		"ts",
-		"yarn"
-	],
-	"bugs": {
-		"url": "https://github.com/skyra-project/archid-components/issues"
-	},
-	"publishConfig": {
-		"access": "public"
-	},
 	"devDependencies": {
 		"@favware/cliff-jumper": "^6.1.0",
-		"typescript": "~5.8.3"
+		"oxlint": "^1.96.0",
+		"typescript": "~6.0.3"
+	},
+	"engines": {
+		"node": ">=24"
 	}
 }

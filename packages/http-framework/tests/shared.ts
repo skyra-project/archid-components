@@ -1,3 +1,5 @@
+import type { ServerResponse } from 'node:http';
+import { Writable } from 'node:stream';
 import type { RawFile } from '@discordjs/rest';
 import {
 	ApplicationCommandType,
@@ -19,8 +21,6 @@ import {
 	type APIUserApplicationCommandInteraction,
 	type Permissions
 } from 'discord-api-types/v10';
-import type { ServerResponse } from 'node:http';
-import { Writable } from 'node:stream';
 import type {
 	MessageComponentChannelSelectInteraction,
 	MessageComponentMentionableSelectInteraction,

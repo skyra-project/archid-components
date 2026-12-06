@@ -1,3 +1,4 @@
+import type { ServerResponse } from 'node:http';
 import { container, Store } from '@sapphire/pieces';
 import { Result } from '@sapphire/result';
 import type { Awaitable } from '@sapphire/utilities';
@@ -8,7 +9,6 @@ import {
 	type APIApplicationCommandInteractionData,
 	type APIPrimaryEntryPointCommandInteraction
 } from 'discord-api-types/v10';
-import type { ServerResponse } from 'node:http';
 import { HttpCodes } from '../api/HttpCodes.js';
 import {
 	transformAutocompleteInteraction,

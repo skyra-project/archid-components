@@ -2,25 +2,48 @@
 	"name": "@skyra/http-framework-i18n",
 	"version": "1.2.1",
 	"description": "An internationalization layer powered by i18next and @skyra/i18next-backend for @skyra/http-framework",
-	"author": "@skyra",
+	"keywords": [
+		"api",
+		"discord",
+		"http",
+		"skyra",
+		"ts",
+		"typescript",
+		"yarn"
+	],
+	"bugs": {
+		"url": "https://github.com/skyra-project/archid-components/issues"
+	},
 	"license": "Apache-2.0",
-	"main": "dist/esm/index.js",
-	"module": "dist/esm/index.js",
-	"types": "dist/esm/index.d.ts",
+	"author": "@skyra",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/skyra-project/archid-components.git",
+		"directory": "packages/http-framework-i18n"
+	},
+	"files": [
+		"dist/"
+	],
 	"type": "module",
+	"sideEffects": false,
+	"main": "dist/index.mjs",
+	"module": "dist/index.mjs",
+	"types": "dist/index.d.mts",
 	"exports": {
 		"import": {
-			"types": "./dist/esm/index.d.ts",
-			"default": "./dist/esm/index.js"
+			"types": "./dist/index.d.mts",
+			"default": "./dist/index.mjs"
 		}
 	},
-	"sideEffects": false,
+	"publishConfig": {
+		"access": "public"
+	},
 	"scripts": {
 		"test": "vitest run",
 		"build": "tsdown",
 		"watch": "tsdown --watch",
 		"typecheck": "tsc -p tsconfig.eslint.json",
-		"lint": "yarn run -T oxlint --type-aware --fix src",
+		"lint": "oxlint --type-aware --fix src",
 		"prepack": "yarn build",
 		"bump": "cliff-jumper",
 		"check-update": "cliff-jumper --dry-run"
@@ -36,35 +59,13 @@
 	"devDependencies": {
 		"@favware/cliff-jumper": "^6.1.0",
 		"@vitest/coverage-v8": "^5.1.2",
+		"oxlint": "^1.96.0",
 		"tsdown": "^0.23.8",
-		"typescript": "~7.0.2",
+		"typescript": "~6.0.3",
 		"vite": "^8.4.1",
 		"vitest": "^5.1.2"
 	},
-	"repository": {
-		"type": "git",
-		"url": "git+https://github.com/skyra-project/archid-components.git",
-		"directory": "packages/http-framework-i18n"
-	},
-	"files": [
-		"dist/"
-	],
 	"engines": {
 		"node": ">=24"
-	},
-	"keywords": [
-		"discord",
-		"api",
-		"http",
-		"skyra",
-		"typescript",
-		"ts",
-		"yarn"
-	],
-	"bugs": {
-		"url": "https://github.com/skyra-project/archid-components/issues"
-	},
-	"publishConfig": {
-		"access": "public"
 	}
 }

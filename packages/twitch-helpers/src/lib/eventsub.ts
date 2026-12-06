@@ -1,5 +1,5 @@
-import { err, ok, type Result } from '@sapphire/result';
 import { createHmac } from 'node:crypto';
+import { err, ok, type Result } from '@sapphire/result';
 import { TwitchEventSubMessageType, TwitchEventSubVerificationErrorReason } from './enums.js';
 import { isSignatureEqual } from './signature.js';
 import type { TwitchEventSubHeaders, TwitchEventSubMessage, TwitchEventSubResult } from './types.js';

@@ -3,8 +3,10 @@
 	"compilerOptions": {
 		"lib": ["esnext", "dom"],
 		"noEmit": true,
+		"allowImportingTsExtensions": true,
+		"skipLibCheck": true,
 		"incremental": false,
-		"types": ["vitest/globals"]
+		"types": ["node", "vitest/globals"]
 	},
 	"include": ["packages/", "scripts/", "./vitest.config.ts", "./vitest.workspace.ts"]
 }

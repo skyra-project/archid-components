@@ -1,5 +1,5 @@
-import type { DotenvConfigOutput } from 'dotenv';
 import { fileURLToPath } from 'node:url';
+import type { DotenvConfigOutput } from 'dotenv';
 import { loadEnvFiles, type EnvLoaderOptions } from './env-loader';
 import { envIsDefined, envParseBoolean } from './utils';
 

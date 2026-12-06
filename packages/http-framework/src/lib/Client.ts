@@ -1,10 +1,10 @@
+import { createServer, type IncomingMessage, type Server, type ServerOptions, type ServerResponse } from 'node:http';
+import type { ListenOptions as NetListenOptions } from 'node:net';
 import { REST, type RESTOptions } from '@discordjs/rest';
 import { container } from '@sapphire/pieces';
 import { isNullishOrEmpty } from '@sapphire/utilities';
 import { AsyncEventEmitter } from '@vladfrangu/async_event_emitter';
 import { InteractionType, type APIInteraction, type APIPrimaryEntryPointCommandInteraction } from 'discord-api-types/v10';
-import { createServer, type IncomingMessage, type Server, type ServerOptions, type ServerResponse } from 'node:http';
-import type { ListenOptions as NetListenOptions } from 'node:net';
 import type { MappedClientEvents } from './ClientEvents.js';
 import { HttpCodes } from './api/HttpCodes.js';
 import type { IIdParser } from './components/IIdParser.js';

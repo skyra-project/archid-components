@@ -2,52 +2,20 @@
 	"name": "@skyra/env-utilities",
 	"version": "2.0.1",
 	"description": "Functional utilities for reading and parsing environmental variables",
-	"author": "@skyra",
-	"license": "Apache-2.0",
-	"main": "dist/cjs/index.cjs",
-	"module": "dist/esm/index.js",
-	"types": "dist/cjs/index.d.cts",
-	"type": "module",
-	"exports": {
-		".": {
-			"import": {
-				"types": "./dist/esm/index.d.ts",
-				"default": "./dist/esm/index.js"
-			},
-			"require": {
-				"types": "./dist/cjs/index.d.cts",
-				"default": "./dist/cjs/index.cjs"
-			}
-		},
-		"./setup": {
-			"import": {
-				"types": "./dist/esm/setup.d.ts",
-				"default": "./dist/esm/setup.js"
-			},
-			"require": {
-				"types": "./dist/cjs/setup.d.cts",
-				"default": "./dist/cjs/setup.cjs"
-			}
-		}
-	},
-	"sideEffects": [
-		"./dist/esm/setup.js",
-		"./dist/cjs/setup.cjs"
+	"keywords": [
+		"api",
+		"discord",
+		"http",
+		"skyra",
+		"ts",
+		"typescript",
+		"yarn"
 	],
-	"scripts": {
-		"test": "vitest run",
-		"build": "tsup",
-		"watch": "tsup --watch",
-		"typecheck": "tsc -p tsconfig.eslint.json",
-		"lint": "yarn run -T oxlint --type-aware --fix src",
-		"prepack": "yarn build",
-		"bump": "cliff-jumper",
-		"check-update": "cliff-jumper --dry-run"
+	"bugs": {
+		"url": "https://github.com/skyra-project/archid-components/issues"
 	},
-	"dependencies": {
-		"dotenv": "^17.4.2",
-		"dotenv-expand": "^12.0.3"
-	},
+	"license": "Apache-2.0",
+	"author": "@skyra",
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/skyra-project/archid-components.git",
@@ -56,30 +24,49 @@
 	"files": [
 		"dist/"
 	],
-	"engines": {
-		"node": ">=18"
-	},
-	"keywords": [
-		"discord",
-		"api",
-		"http",
-		"skyra",
-		"typescript",
-		"ts",
-		"yarn"
+	"type": "module",
+	"sideEffects": [
+		"./dist/setup.mjs"
 	],
-	"bugs": {
-		"url": "https://github.com/skyra-project/archid-components/issues"
+	"main": "dist/index.mjs",
+	"module": "dist/index.mjs",
+	"types": "dist/index.d.mts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.mts",
+			"default": "./dist/index.mjs"
+		},
+		"./setup": {
+			"types": "./dist/setup.d.mts",
+			"default": "./dist/setup.mjs"
+		}
 	},
 	"publishConfig": {
 		"access": "public"
 	},
+	"scripts": {
+		"test": "vitest run",
+		"build": "tsdown",
+		"watch": "tsdown --watch",
+		"typecheck": "tsc -p tsconfig.eslint.json",
+		"lint": "oxlint --type-aware --fix src",
+		"prepack": "yarn build",
+		"bump": "cliff-jumper",
+		"check-update": "cliff-jumper --dry-run"
+	},
+	"dependencies": {
+		"dotenv": "^17.4.2",
+		"dotenv-expand": "^12.0.3"
+	},
 	"devDependencies": {
 		"@favware/cliff-jumper": "^6.1.0",
-		"@vitest/coverage-v8": "^4.1.12",
-		"esbuild-plugin-version-injector": "^1.2.1",
-		"tsup": "^8.5.1",
-		"typescript": "~5.8.3",
-		"vitest": "^4.1.12"
+		"@vitest/coverage-v8": "^5.1.2",
+		"oxlint": "^1.96.0",
+		"tsdown": "^0.23.8",
+		"typescript": "~6.0.3",
+		"vitest": "^5.1.2"
+	},
+	"engines": {
+		"node": ">=24"
 	}
 }

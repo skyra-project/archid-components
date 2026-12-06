@@ -2,6 +2,15 @@
 
 The shared influx pieces used in ArchId Network's HTTP-only bots.
 
+## Features
+
+- Track command runs by name and count commands, autocomplete requests, message components, and modal submissions by
+  interaction type.
+- Sync interaction totals alongside Discord's approximate guild count on a ten-minute timer. Points include the client
+  ID and originating event so bots can share a bucket.
+- Enable analytics from environment variables with the `/register` import, or supply your own `InfluxClient` through the
+  framework container.
+
 ## Usage
 
 You can either register after setting the environment parameters:
@@ -30,4 +39,5 @@ container.influx = new InfluxClient({
 ```
 
 > [!IMPORTANT]
-> In order to manual registering to work as intended, you must register the instance in `container.influx` as shown above.
+> In order to manual registering to work as intended, you must register the instance in `container.influx` as shown
+> above.

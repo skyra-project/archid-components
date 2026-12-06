@@ -1,8 +1,8 @@
+import type { IncomingMessage } from 'node:http';
+import { TextDecoder } from 'node:util';
 import { container } from '@sapphire/pieces';
 import { err, ok, type Result } from '@sapphire/result';
 import { isNullishOrEmpty } from '@sapphire/utilities';
-import type { IncomingMessage } from 'node:http';
-import { TextDecoder } from 'node:util';
 import { ErrorMessages } from './constants.js';
 
 /**

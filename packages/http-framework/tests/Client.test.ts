@@ -1,7 +1,7 @@
-import type { REST } from '@discordjs/rest';
-import { InteractionResponseType, MessageFlags, type APIInteraction } from 'discord-api-types/v10';
 import type { ServerResponse } from 'node:http';
 import { Writable } from 'node:stream';
+import type { REST } from '@discordjs/rest';
+import { InteractionResponseType, MessageFlags, type APIInteraction } from 'discord-api-types/v10';
 import { ChatInputCommandInteraction, Client, Command, InteractionHandler, RegisterCommand, container } from '../src/index.js';
 import { ChatInputApplicationCommandInteractionData, MessageComponentButtonInteractionData } from './shared.js';
 

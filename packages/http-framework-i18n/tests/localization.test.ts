@@ -1,5 +1,5 @@
-import { ApplicationCommandOptionType, ApplicationCommandType, Locale, type LocaleString } from 'discord-api-types/v10';
 import { fileURLToPath } from 'node:url';
+import { ApplicationCommandOptionType, ApplicationCommandType, Locale, type LocaleString } from 'discord-api-types/v10';
 import type { LocalizationMap } from 'discord-api-types/v10';
 import {
 	applyLocalizedBuilder,

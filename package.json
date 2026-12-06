@@ -1,7 +1,7 @@
 {
 	"name": "archid-components",
-	"description": "A collection of shared utilities for the ArchId Network",
 	"private": true,
+	"description": "A collection of shared utilities for the ArchId Network",
 	"workspaces": [
 		"packages/*"
 	],
@@ -9,57 +9,56 @@
 	"scripts": {
 		"clean": "node scripts/clean.mjs",
 		"lint": "oxlint --type-aware --fix packages",
-		"prettier": "prettier --ignore-path=.prettierignore",
-		"format": "prettier --write \"packages/**/{src,tests,scripts}/**/*.{mjs,ts,js}\"",
+		"format": "oxfmt",
+		"format:check": "oxfmt --check",
 		"test": "vitest run",
-		"build": "turbo run build",
-		"typecheck": "turbo run typecheck",
+		"build": "yarn workspaces foreach -Atpi --topological-dev --exclude archid-components run build",
+		"typecheck": "yarn workspaces foreach -Atpi --exclude archid-components run typecheck",
 		"update": "yarn upgrade-interactive",
-		"check-update": "turbo run check-update"
+		"check-update": "yarn workspaces foreach -A --exclude archid-components run check-update"
 	},
 	"devDependencies": {
-		"@commitlint/cli": "^20.5.3",
-		"@commitlint/config-conventional": "^20.5.3",
+		"@commitlint/cli": "^21.3.0",
+		"@commitlint/config-conventional": "^21.3.0",
 		"@favware/cliff-jumper": "^6.1.0",
 		"@favware/npm-deprecate": "^2.0.0",
-		"@sapphire/prettier-config": "^2.0.0",
-		"@sapphire/ts-config": "^5.0.3",
-		"@swc/core": "^1.16.30",
+		"@sapphire/ts-config": "^6.0.0",
 		"@types/node": "22.15.21",
 		"@types/ws": "^8.18.2",
-		"@vitest/coverage-v8": "^4.1.12",
+		"@vitest/coverage-v8": "^5.1.2",
 		"cz-conventional-changelog": "^3.3.0",
+		"eslint-config-neon": "^0.5.4",
 		"lint-staged": "^16.4.0",
+		"oxfmt": "^0.81.0",
 		"oxlint": "^1.96.0",
 		"oxlint-tsgolint": "^7.0.2009",
-		"prettier": "^3.10.2",
-		"tsup": "^8.5.1",
-		"turbo": "^2.11.14",
-		"typescript": "~5.8.3",
-		"vitest": "^4.1.12"
+		"tsdown": "^0.23.8",
+		"typescript": "~6.0.3",
+		"unplugin-replace": "^0.9.1",
+		"vitest": "^5.1.2"
 	},
 	"resolutions": {
 		"@types/pg": "8.23.1",
+		"@types/pg-pool": "2.0.7",
 		"ansi-regex": "^5.0.1",
 		"minimist": "1.2.8"
 	},
-	"engines": {
-		"node": ">=18.0.0"
+	"lint-staged": {
+		"*": "yarn oxfmt --no-error-on-unmatched-pattern",
+		"*.{mjs,js,ts}": "yarn oxlint --type-aware --fix"
 	},
-	"prettier": "@sapphire/prettier-config",
 	"commitlint": {
 		"extends": [
 			"@commitlint/config-conventional"
 		]
 	},
-	"lint-staged": {
-		"*": "prettier --ignore-unknown --write",
-		"*.{mjs,js,ts}": "oxlint --type-aware --fix"
-	},
 	"config": {
 		"commitizen": {
 			"path": "./node_modules/cz-conventional-changelog"
 		}
+	},
+	"engines": {
+		"node": ">=24"
 	},
 	"packageManager": "yarn@4.19.0"
 }

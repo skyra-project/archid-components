@@ -2,26 +2,50 @@
 	"name": "@skyra/i18next-type-generator",
 	"version": "1.0.0",
 	"description": "Generates i18next's resource types from a locale's JSON files",
-	"author": "@skyra",
+	"keywords": [
+		"cli",
+		"generator",
+		"i18next",
+		"skyra",
+		"ts",
+		"types",
+		"typescript",
+		"yarn"
+	],
+	"bugs": {
+		"url": "https://github.com/skyra-project/archid-components/issues"
+	},
 	"license": "Apache-2.0",
-	"main": "dist/esm/index.js",
-	"module": "dist/esm/index.js",
-	"types": "dist/esm/index.d.ts",
+	"author": "@skyra",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/skyra-project/archid-components.git",
+		"directory": "packages/i18next-type-generator"
+	},
+	"bin": "./dist/cli.mjs",
+	"files": [
+		"dist/"
+	],
 	"type": "module",
-	"bin": "./dist/esm/cli.js",
+	"sideEffects": false,
+	"main": "dist/index.mjs",
+	"module": "dist/index.mjs",
+	"types": "dist/index.d.mts",
 	"exports": {
 		"import": {
-			"types": "./dist/esm/index.d.ts",
-			"default": "./dist/esm/index.js"
+			"types": "./dist/index.d.mts",
+			"default": "./dist/index.mjs"
 		}
 	},
-	"sideEffects": false,
+	"publishConfig": {
+		"access": "public"
+	},
 	"scripts": {
 		"test": "vitest run",
 		"build": "tsdown",
 		"watch": "tsdown --watch",
 		"typecheck": "tsc -p tsconfig.eslint.json",
-		"lint": "yarn run -T oxlint --type-aware --fix src",
+		"lint": "oxlint --type-aware --fix src",
 		"prepack": "yarn build",
 		"bump": "cliff-jumper",
 		"check-update": "cliff-jumper --dry-run"
@@ -30,37 +54,13 @@
 		"@favware/cliff-jumper": "^6.1.0",
 		"@vitest/coverage-v8": "^5.1.2",
 		"i18next": "^27.2.11",
-		"prettier": "^3.10.2",
+		"oxlint": "^1.96.0",
 		"tsdown": "^0.23.8",
-		"typescript": "~7.0.2",
+		"typescript": "~6.0.3",
 		"vite": "^8.4.1",
 		"vitest": "^5.1.2"
 	},
-	"repository": {
-		"type": "git",
-		"url": "git+https://github.com/skyra-project/archid-components.git",
-		"directory": "packages/i18next-type-generator"
-	},
-	"files": [
-		"dist/"
-	],
 	"engines": {
 		"node": ">=24"
-	},
-	"keywords": [
-		"i18next",
-		"types",
-		"generator",
-		"cli",
-		"skyra",
-		"typescript",
-		"ts",
-		"yarn"
-	],
-	"bugs": {
-		"url": "https://github.com/skyra-project/archid-components/issues"
-	},
-	"publishConfig": {
-		"access": "public"
 	}
 }

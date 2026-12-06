@@ -1,5 +1,5 @@
-import { blue, gray, magenta, red, redBright, yellow, type Color } from 'colorette';
 import { format, inspect } from 'node:util';
+import { blue, gray, magenta, red, redBright, yellow, type Color } from 'colorette';
 
 export class Logger {
 	/**

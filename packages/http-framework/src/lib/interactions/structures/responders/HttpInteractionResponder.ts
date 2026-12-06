@@ -1,9 +1,9 @@
-import type { RawFile } from '@discordjs/rest';
-import type { NonNullObject } from '@sapphire/utilities';
 import type { ServerResponse } from 'node:http';
 import { Readable } from 'node:stream';
 import { finished, pipeline } from 'node:stream/promises';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
+import type { RawFile } from '@discordjs/rest';
+import type { NonNullObject } from '@sapphire/utilities';
 import { HttpCodes } from '../../../api/HttpCodes.js';
 import { InteractionResponder } from './InteractionResponder.js';
 

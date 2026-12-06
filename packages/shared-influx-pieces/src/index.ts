@@ -1,4 +1,3 @@
-import type { BooleanString } from '@skyra/env-utilities';
 import type { InfluxClient } from './lib/InfluxClient.js';
 
 export * from './lib/InfluxClient.js';

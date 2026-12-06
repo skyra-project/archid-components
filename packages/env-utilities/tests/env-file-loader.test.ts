@@ -1,6 +1,5 @@
 import { chmodSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-
 import { loadEnvFiles, type EnvLoaderOptions } from '../src/lib/env-loader';
 
 const originalNodeEnv = process.env.NODE_ENV;

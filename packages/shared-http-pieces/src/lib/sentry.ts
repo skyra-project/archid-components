@@ -1,7 +1,7 @@
-import * as Sentry from '@sentry/node';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as Sentry from '@sentry/node';
 
 let initialized = false;
 export function isSentryInitialized() {

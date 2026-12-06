@@ -1,5 +1,5 @@
 name: Publish
-run-name: Publish @skyra/${{ github.event.inputs.package }}
+run-name: Publish @skyra/${{ inputs.package }}
 
 on:
   workflow_dispatch:
@@ -23,51 +23,41 @@ on:
           - start-banner
           - twitch-helpers
           - weather-helpers
+      skip-automatic-bump:
+        description: Whether to skip the automatic bumping of the package version
+        required: false
+        default: false
+        type: boolean
+      prNumber:
+        description: The number of the PR that is being deployed
+        required: false
+        type: string
+      ref:
+        description: The branch that is being deployed. Should be a branch on the given repository
+        required: false
+        default: main
+        type: string
+      prerelease:
+        description: Whether to publish a prerelease version (default `false`)
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  id-token: write
+  contents: write
 
 jobs:
   PublishPackage:
-    name: Publish @skyra/${{ github.event.inputs.package }}
-    runs-on: ubuntu-latest
-    if: github.repository_owner == 'skyra-project'
-    permissions:
-      id-token: write
-      contents: write
-    steps:
-      - name: Checkout Project
-        uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-          ref: main
-          token: ${{ secrets.SKYRA_TOKEN }}
-      - name: Use Node.js v20
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: yarn
-          registry-url: https://registry.yarnpkg.com/
-      - name: Install Dependencies
-        run: yarn --immutable
-      - name: Configure Git
-        run: |
-          git remote set-url origin "https://${GITHUB_TOKEN}:x-oauth-basic@github.com/${GITHUB_REPOSITORY}.git"
-          git config --local user.email "${GITHUB_EMAIL}"
-          git config --local user.name "${GITHUB_USER}"
-        env:
-          GITHUB_USER: github-actions[bot]
-          GITHUB_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build
-        run: yarn turbo run build --filter @skyra/${{ github.event.inputs.package }}
-      - name: Bump Versions and make release
-        run: yarn bump
-        working-directory: packages/${{ github.event.inputs.package }}
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Publish to NPM
-        working-directory: packages/${{ github.event.inputs.package }}
-        run: |
-          yarn config set npmAuthToken ${NODE_AUTH_TOKEN}
-          yarn config set npmPublishRegistry "https://registry.yarnpkg.com"
-          yarn npm publish --provenance
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_PUBLISH_TOKEN }}
+    name: Publish @skyra/${{ inputs.package }}
+    uses: skyra-project/.github/.github/workflows/reusable-publish.yml@main
+    with:
+      build: true
+      project-name: '@skyra/${{ inputs.package }}'
+      working-directory: packages/${{ inputs.package }}
+      skip-automatic-bump: ${{ inputs.skip-automatic-bump }}
+      pr-number: ${{ inputs.prNumber }}
+      ref: ${{ inputs.ref }}
+      prerelease: ${{ inputs.prerelease }}
+    secrets:
+      SKYRA_TOKEN: ${{ secrets.SKYRA_TOKEN }}

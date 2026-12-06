@@ -22,7 +22,6 @@ docs/
 test_out/
 .swc/
 *.tsbuildinfo
-tsup.config.bundled*.mjs
 *.zip
 *.tar
 *.tar.xz
@@ -38,6 +37,3 @@ docs/
 
 # Ignore package locks
 package-lock.json
-
-# Ignore Turbo caching
-.turbo

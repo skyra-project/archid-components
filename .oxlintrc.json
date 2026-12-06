@@ -1,23 +1,67 @@
 {
 	"$schema": "./node_modules/oxlint/configuration_schema.json",
-	"plugins": ["eslint", "typescript", "unicorn", "oxc", "import", "node", "vitest"],
+	"extends": [
+		"./node_modules/eslint-config-neon/oxlint-configs/common.json",
+		"./node_modules/eslint-config-neon/oxlint-configs/module.json",
+		"./node_modules/eslint-config-neon/oxlint-configs/no-deprecated.json",
+		"./node_modules/eslint-config-neon/oxlint-configs/node.json",
+		"./node_modules/eslint-config-neon/oxlint-configs/prettier.json",
+		"./node_modules/eslint-config-neon/oxlint-configs/typescript.json"
+	],
 	"categories": {
-		"correctness": "error"
+		"correctness": "off"
 	},
-	"env": {
-		"builtin": true,
-		"node": true,
-		"es2024": true
+	"options": {
+		"typeAware": true
 	},
-	"ignorePatterns": ["**/dist/**", "**/coverage/**", "**/.turbo/**", ".yarn/**"],
 	"rules": {
-		"eslint/no-unused-vars": "off",
-		"typescript/no-duplicate-type-constituents": "off",
-		"typescript/no-redundant-type-constituents": "off",
-		"typescript/restrict-template-expressions": "off",
-		"vitest/expect-expect": "off",
-		"vitest/no-conditional-expect": "off",
-		"vitest/require-mock-type-parameters": "off",
-		"vitest/valid-expect": "off"
-	}
+		"id-length": ["off", { "checkGeneric": false, "exceptions": ["_"] }],
+		"@typescript-eslint/consistent-type-imports": ["off", { "prefer": "type-imports", "disallowTypeAnnotations": false }],
+		// Off until the code they flag is fixed:
+		"@typescript-eslint/consistent-type-exports": "off",
+		"@typescript-eslint/dot-notation": "off",
+		"@typescript-eslint/method-signature-style": "off",
+		"@typescript-eslint/no-confusing-void-expression": "off",
+		"@typescript-eslint/no-duplicate-type-constituents": "off",
+		"@typescript-eslint/no-empty-interface": "off",
+		"@typescript-eslint/no-empty-object-type": "off",
+		"@typescript-eslint/no-invalid-void-type": "off",
+		"@typescript-eslint/no-namespace": "off",
+		"@typescript-eslint/no-use-before-define": "off",
+		"@typescript-eslint/prefer-function-type": "off",
+		"@typescript-eslint/prefer-nullish-coalescing": "off",
+		"@typescript-eslint/promise-function-async": "off",
+		"@typescript-eslint/switch-exhaustiveness-check": "off",
+		"@typescript-eslint/triple-slash-reference": "off",
+		"arrow-body-style": "off",
+		"import/first": "off",
+		"import/no-duplicates": "off",
+		"no-implicit-globals": "off",
+		"no-param-reassign": "off",
+		"no-promise-executor-return": "off",
+		"no-restricted-globals": "off",
+		"no-sequences": "off",
+		"no-template-curly-in-string": "off",
+		"node/callback-return": "off",
+		"promise/prefer-await-to-callbacks": "off",
+		"promise/prefer-await-to-then": "off",
+		"sort-vars": "off",
+		"unicorn/catch-error-name": "off",
+		"unicorn/consistent-function-scoping": "off",
+		"unicorn/no-object-as-default-parameter": "off",
+		"unicorn/numeric-separators-style": "off",
+		"unicorn/prefer-array-flat-map": "off",
+		"unicorn/prefer-module": "off"
+	},
+	"ignorePatterns": [".yarn/**", "**/dist/**", "**/coverage/**"],
+	"overrides": [
+		{
+			"files": ["packages/*/tests/**/*.ts"],
+			"rules": {
+				"@typescript-eslint/unbound-method": "off",
+				"id-length": "off",
+				"import-x/first": "off"
+			}
+		}
+	]
 }

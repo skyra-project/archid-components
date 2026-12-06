@@ -4,7 +4,12 @@ Very basic weather helper functions for several ArchId bots to ensure we do not 
 
 ## Features
 
--   Powered by the `@skyra/safe-fetch` package
+- Fetch current conditions, the nearest reporting area, and daily and hourly forecasts from wttr.in for a location and
+  language.
+- Distinguish unknown locations, rate limits, and timeouts through the returned `AsyncResult`. Requests have a
+  two-second deadline.
+- Map weather codes to condition names such as `LightSnow` or `HeavyRain`, convert Celsius to Kelvin, and convert wind
+  speeds from km/h to m/s.
 
 ## Usage
 
