@@ -6,7 +6,11 @@ A fetch wrapper on top of Rust's Result, powered by
 ## Features
 
 - Powered by the native `fetch` function
-- CJS and ESM support
+- Failed requests and non-OK responses come back as `Err` values instead of throwing
+- `HttpError` keeps the response and its body, and parses the body as JSON on demand
+- `safeTimedFetch` aborts the request after a timeout
+- `Text`, `Json`, `Blob`, `ArrayBuffer` and `FormData` read the response body
+- ESM only
 
 ## Usage
 
