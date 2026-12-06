@@ -5,12 +5,13 @@ A fetch wrapper on top of Rust's Result, powered by
 
 ## Features
 
-- Powered by the native `fetch` function
-- Failed requests and non-OK responses come back as `Err` values instead of throwing
-- `HttpError` keeps the response and its body, and parses the body as JSON on demand
-- `safeTimedFetch` aborts the request after a timeout
-- `Text`, `Json`, `Blob`, `ArrayBuffer` and `FormData` read the response body
-- ESM only
+- Use native `fetch` with an `AsyncResult`: a successful request returns the response, while network failures and non-OK
+  HTTP statuses take the `Err` path.
+- Inspect a non-OK response through `HttpError`, including its status, URL, and body text. Read `jsonBody` when the
+  server returns structured error details.
+- Set a deadline in milliseconds with `safeTimedFetch`, and distinguish timeouts and cancellations from HTTP errors with
+  `isAbortError`.
+- Chain `Json<T>`, `Text`, `Blob`, `ArrayBuffer`, or `FormData` into a result pipeline without awaiting each step.
 
 ## Usage
 

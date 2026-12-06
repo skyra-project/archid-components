@@ -8,7 +8,11 @@ application of the "Installed" type!
 
 ## Features
 
-- Powered by the `@skyra/safe-fetch` package
+- Fetch a subreddit listing or a single post by ID, with a five-minute cache for repeated lookups.
+- Get decoded titles, author names, and media URLs ready to share on Discord. Spoiler links stay hidden, adult posts are
+  flagged, and hidden or quarantined posts are skipped.
+- Resolve links shared by the Reddit app to their redirect destination.
+- Make authenticated Reddit API requests with an application-only bearer token that is reused until it expires.
 
 ## Usage
 

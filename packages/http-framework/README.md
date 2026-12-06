@@ -5,10 +5,13 @@ A powerful HTTP framework for building your Discord bots, powered by [`node:http
 
 ## Features
 
-- Support for reloading and unloading commands
-- Support for attachment responses
-- Seamless integration with low-level libraries
-- Thin wrapper on top of raw data for maximum performance
+- Receive Discord interactions over HTTP without a Gateway connection. The server verifies request signatures and
+  answers Discord's pings.
+- Define slash commands, subcommand groups, and user or message context menus with decorators. The registry checks
+  Discord's command limits before publishing commands globally or to selected guilds.
+- Route autocomplete requests, button clicks, select menus, and modal submissions to typed handlers.
+- Reply directly over HTTP or through Discord's REST API, defer a response, and send attachments.
+- Reload or unload individual commands without restarting the HTTP server.
 
 ## Usage
 

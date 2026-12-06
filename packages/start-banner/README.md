@@ -3,6 +3,15 @@
 A banner generator utility for your CLI, generates a string to be printed into the console given a logo, name, and
 extras.
 
+## Features
+
+- Place a multiline logo beside the application name and extra lines such as a version or startup message.
+- Keep the text column aligned even when logo lines have different lengths or contain ANSI color codes.
+- Use just the logo or just the text when a second column isn't needed. `createBanner` returns a string you can print or
+  pass to a logger.
+
+## Layout
+
 The full layout is similar to the following:
 
 ```

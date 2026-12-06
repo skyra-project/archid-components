@@ -4,7 +4,12 @@ Very basic Twitch helper functions for several ArchId bots to ensure we do not d
 
 ## Features
 
-- Powered by the `@skyra/safe-fetch` package
+- Look up Twitch users by ID or login and fetch a channel's current stream with its game's box art.
+- Make authenticated Helix requests without managing app access tokens yourself; the helpers reuse a token until it
+  expires.
+- Create, list, and remove EventSub webhook subscriptions.
+- Verify an incoming webhook's signature and timestamp before handling its challenge, notification, or revocation.
+  Rejected messages include a reason you can act on.
 
 ## Usage
 

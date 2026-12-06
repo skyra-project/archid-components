@@ -28,7 +28,21 @@
 
 </div>
 
-More coming soon!
+## Features
+
+- **Discord interactions:** Build slash commands, context menus, and component handlers with the
+  [HTTP framework](./packages/http-framework). Add a localized `/info` command and Sentry error listeners with
+  [shared HTTP pieces](./packages/shared-http-pieces).
+- **Localization:** [Load translation files](./packages/i18next-backend),
+  [generate TypeScript types](./packages/i18next-type-generator) from their keys, and
+  [localize Discord commands and replies](./packages/http-framework-i18n).
+- **Bot analytics:** [Query and write InfluxDB points](./packages/influx-utilities), or use the
+  [Discord analytics listeners](./packages/shared-influx-pieces) to track command usage and guild counts.
+- **API clients:** [Handle fetch failures as results](./packages/safe-fetch), or use helpers for
+  [Reddit posts](./packages/reddit-helpers), [Twitch streams and webhooks](./packages/twitch-helpers), and
+  [weather forecasts](./packages/weather-helpers).
+- **Configuration and console output:** [Parse environment variables](./packages/env-utilities),
+  [log messages by severity](./packages/logger), and [build a CLI startup banner](./packages/start-banner).
 
 ## Buy us some doughnuts
 

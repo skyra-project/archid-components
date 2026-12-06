@@ -3,6 +3,13 @@
 Functional utilities for reading and parsing environmental variables, based on [Skyra](https://skyra.pw)'s internal
 tools.
 
+## Features
+
+- Layer `.env` files with environment-specific and local overrides, and expand references between variables.
+- Read strings, booleans, integers, numbers, and space-separated lists from `process.env`. Supply a default for a
+  missing value or let the parser report which key is missing or invalid.
+- Declare your application's keys in the `Env` interface so TypeScript can check that each key uses the right parser.
+
 ## Usage
 
 ### Setup

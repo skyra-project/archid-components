@@ -3,6 +3,17 @@
 Generates [`i18next`](https://www.npmjs.com/package/i18next)'s resource types from a locale's JSON files, so `t` checks
 every key, returns its exact value and requires its interpolation arguments.
 
+## Features
+
+- Turn a locale's JSON directory into typed i18next namespaces, including nested paths such as `commands/shared`.
+- Catch unknown keys and missing interpolation arguments at compile time. Applications can also declare a default
+  namespace to use its keys without a prefix.
+- Regenerate declarations while editing with `--watch`, or use `--check` in CI to detect stale types without writing
+  files.
+- Call `generateTypes`, `writeTypes`, or `watchTypes` from a build tool instead of spawning the CLI.
+
+## Generated types
+
 Each JSON file in the locale's directory, at any depth, is a namespace named after its path without `.json`, as
 [`@skyra/i18next-backend`](https://www.npmjs.com/package/@skyra/i18next-backend) loads them: `commands/shared.json` is
 `commands/shared`. The generated file augments i18next's `ResourceNamespaceMap`:

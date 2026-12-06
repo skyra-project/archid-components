@@ -2,6 +2,14 @@
 
 The shared commands used for ArchId Network's HTTP-only bots.
 
+## Features
+
+- Give users a localized `/info` command that shows host and bot uptime, CPU usage, and heap usage in an ephemeral
+  reply.
+- Customize the bot description, repository link, and optional invite button while reusing the shared translations.
+- Register the command, locales, and error listeners with one import. With Sentry enabled, the listeners report command,
+  autocomplete, and interaction handler failures.
+
 ## Setup
 
 - Define `locales/{{lng}}/commands/shared:infoEmbedDescription` as a string. This is the content displayed in `/info`'s
