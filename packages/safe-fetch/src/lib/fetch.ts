@@ -1,12 +1,9 @@
-// eslint-disable-next-line spaced-comment
-/// <reference lib="dom" />
-
 import { AsyncResult, err, ok, type Result } from '@sapphire/result';
 import { HttpError } from './HttpError';
 
 export type Awaitable<T> = PromiseLike<T> | T;
 
-export function safeFetch(input: RequestInfo | URL, init?: RequestInit): AsyncFetchResult<Response> {
+export function safeFetch(input: string | URL | Request, init?: RequestInit): AsyncFetchResult<Response> {
 	return AsyncResult.from(async (): Promise<FetchResult<Response>> => {
 		try {
 			const response = await fetch(input, init);
@@ -18,7 +15,7 @@ export function safeFetch(input: RequestInfo | URL, init?: RequestInit): AsyncFe
 	});
 }
 
-export function safeTimedFetch(input: RequestInfo | URL, ms: number, init?: Omit<RequestInit, 'signal'>): AsyncFetchResult<Response> {
+export function safeTimedFetch(input: string | URL | Request, ms: number, init?: Omit<RequestInit, 'signal'>): AsyncFetchResult<Response> {
 	return safeFetch(input, { ...init, signal: AbortSignal.timeout(ms) });
 }
 
