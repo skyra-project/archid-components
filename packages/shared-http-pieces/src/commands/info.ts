@@ -1,7 +1,7 @@
 import { cpus, uptime, type CpuInfo } from 'node:os';
 import { EmbedBuilder, time, TimestampStyles } from '@discordjs/builders';
 import { Command, container, RegisterCommand } from '@skyra/http-framework';
-import { applyLocalizedBuilder, getSupportedUserLanguageT, type LocaleTFunction } from '@skyra/http-framework-i18n';
+import { applyLocalizedBuilder, resolveUserT, type LocaleTFunction } from '@skyra/http-framework-i18n';
 import {
 	ButtonStyle,
 	ComponentType,
@@ -16,7 +16,7 @@ import { getInvite, getRepository } from '../lib/information.js';
 @RegisterCommand((builder) => applyLocalizedBuilder(builder, 'commands/shared:info'))
 export class SharedCommand extends Command {
 	public override chatInputRun(interaction: Command.ChatInputInteraction) {
-		const t = getSupportedUserLanguageT(interaction);
+		const t = resolveUserT(interaction);
 		const embed = new EmbedBuilder()
 			.setDescription(t(LanguageKeys.Commands.Shared.InfoEmbedDescription))
 			.addFields(this.getUptimeStatistics(t), this.getServerUsageStatistics(t));

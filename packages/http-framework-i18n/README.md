@@ -70,7 +70,7 @@ Without generated types, keys are plain strings.
 ### Consumption
 
 ```typescript
-import { getSupportedLanguageName, getSupportedLanguageT, getSupportedUserLanguageT, getT } from '@skyra/http-framework-i18n';
+import { getSupportedLanguageName, getT, resolveT, resolveUserT } from '@skyra/http-framework-i18n';
 
 // Get the name of the supported guild language, falling back to the user's on DMs:
 const guildLanguage = getSupportedLanguageName(interaction);
@@ -80,8 +80,8 @@ const t = getT(guildLanguage);
 const content = t('commands/shared:invalidInput');
 
 // Or, in one step, for the guild's language (falling back to the user's on DMs) or the user's:
-const content = getSupportedLanguageT(interaction)('commands/shared:invalidInput');
-const content = getSupportedUserLanguageT(interaction)('commands/math:addResult', { left: 5, right: 10, result: 15 });
+const content = resolveT(interaction)('commands/shared:invalidInput');
+const content = resolveUserT(interaction)('commands/math:addResult', { left: 5, right: 10, result: 15 });
 ```
 
 ### Command localization
