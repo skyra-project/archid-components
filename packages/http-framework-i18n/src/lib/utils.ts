@@ -12,7 +12,7 @@ export function getSupportedUserLanguageName(interaction: Interaction): LocaleSt
 	return getDefaultLocale();
 }
 
-export function getSupportedUserLanguageT(interaction: Interaction): LocaleTFunction {
+export function resolveUserT(interaction: Interaction): LocaleTFunction {
 	return getT(getSupportedUserLanguageName(interaction));
 }
 
@@ -25,7 +25,7 @@ export function getSupportedLanguageName(interaction: Interaction): LocaleString
 	return getDefaultLocale();
 }
 
-export function getSupportedLanguageT(interaction: Interaction): LocaleTFunction {
+export function resolveT(interaction: Interaction): LocaleTFunction {
 	return getT(getSupportedLanguageName(interaction));
 }
 
