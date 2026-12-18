@@ -7,79 +7,75 @@ A powerful HTTP framework for building your Discord bots, powered by [`node:http
 
 - Receive Discord interactions over HTTP without a Gateway connection. The server verifies request signatures and
   answers Discord's pings.
-- Define slash commands, subcommand groups, and user or message context menus with decorators. The registry checks
-  Discord's command limits before publishing commands globally or to selected guilds.
-- Route autocomplete requests, button clicks, select menus, and modal submissions to typed handlers.
-- Reply directly over HTTP or through Discord's REST API, defer a response, and send attachments.
+- Define slash commands, subcommand groups, and user or message context menus with decorators.
+- The registry checks Discord's command limits before publishing commands globally or to selected guilds.
+- Route autocomplete requests, button clicks, select menus, and modal submissions to handlers.
+- Reply directly over HTTP or through Discord's REST API, defer a response, and send attachments. Every response returns
+  a `Result`, and every failed one reaches the error events.
 - Reload or unload individual commands without restarting the HTTP server.
 
 ## Usage
 
-This library can handle both HTTP interactions and registering commands both globally and per guild using an integrated
-design powered by decorators.
-
 ### Command
 
-The Command is a piece that runs for all chat input and context menu interactions, including auto-complete (since this
-one is sort of part of the former). Registering the commands happens with decorators:
+A `Command` is a piece that runs for chat input commands, context menu commands and their autocomplete requests. It is
+registered with decorators, which take the command as JSON, a [`@discordjs/builders`] builder, or a callback that
+receives one:
 
 ```typescript
 import { Command, RegisterCommand } from '@skyra/http-framework';
+import { MessageFlags } from 'discord-api-types/v10';
 
 @RegisterCommand((builder) =>
-	builder //
-		.setName('ping')
-		.setDescription('Runs a network connection test with me')
+	builder
+		.setName('echo')
+		.setDescription('Repeats a message')
+		.addStringOption((option) => option.setName('message').setDescription('The message to repeat').setRequired(true))
+		.addBooleanOption((option) => option.setName('hidden').setDescription('Whether only you see it'))
 )
 export class UserCommand extends Command {
-	public override chatInputRun(interaction: Command.ChatInputInteraction) {
-		return interaction.sendMessage({ content: 'Pong!' });
+	public override chatInputRun(interaction: Command.ChatInputInteraction, args: Args) {
+		return interaction.reply({ content: args.message, flags: args.hidden ? MessageFlags.Ephemeral : undefined });
 	}
+}
+
+interface Args {
+	message: string;
+	hidden?: boolean;
 }
 ```
 
-You can also register subcommands via decorators:
+The second argument holds each option the user filled in, by name: strings, numbers and booleans as they are, and users,
+channels, roles, mentionables and attachments resolved from the interaction (see `ArgumentTypes`). It also holds
+`subCommand` and `subCommandGroup`, the names of the subcommand and group that ran, or `null`.
+
+#### Subcommands
+
+Register each subcommand on the method that runs it:
 
 ```typescript
+import { SlashCommandSubcommandBuilder } from '@discordjs/builders';
 import { Command, RegisterCommand, RegisterSubcommand } from '@skyra/http-framework';
 
-@RegisterCommand((builder) =>
-	builder //
-		.setName('math')
-		.setDescription('Does some maths.')
-)
+@RegisterCommand((builder) => builder.setName('math').setDescription('Does some maths'))
 export class UserCommand extends Command {
-	@RegisterSubcommand(buildSubcommandBuilders('add', 'Adds the first number to the second number'))
+	@RegisterSubcommand(numbers('add', 'Adds two numbers'))
 	public add(interaction: Command.ChatInputInteraction, { first, second }: Args) {
-		return interaction.sendMessage({
-			content: `The result is: ${first + second}`
-		});
+		return interaction.reply({ content: `The result is ${first + second}` });
 	}
 
-	@RegisterSubcommand(buildSubcommandBuilders('subtract', 'Subtracts the second number from the first number'))
+	@RegisterSubcommand(numbers('subtract', 'Subtracts the second number from the first'))
 	public subtract(interaction: Command.ChatInputInteraction, { first, second }: Args) {
-		return interaction.sendMessage({
-			content: `The result is: ${first - second}`
-		});
+		return interaction.reply({ content: `The result is ${first - second}` });
 	}
 }
 
-function buildSubcommandBuilders(name: string, description: string) {
-	return new SlashCommandSubcommandBuilder() //
+function numbers(name: string, description: string) {
+	return new SlashCommandSubcommandBuilder()
 		.setName(name)
 		.setDescription(description)
-		.addNumberOption((builder) =>
-			builder //
-				.setName('first')
-				.setDescription('The first number.')
-				.setRequired(true)
-		)
-		.addNumberOption((builder) =>
-			builder //
-				.setName('second')
-				.setDescription('The second number.')
-				.setRequired(true)
-		);
+		.addNumberOption((option) => option.setName('first').setDescription('The first number').setRequired(true))
+		.addNumberOption((option) => option.setName('second').setDescription('The second number').setRequired(true));
 }
 
 interface Args {
@@ -88,11 +84,50 @@ interface Args {
 }
 ```
 
+`RegisterSubcommandGroup` registers a group, and `RegisterSubcommand`'s second parameter places a subcommand in one.
+`RegisterUserCommand` and `RegisterMessageCommand` register context menu commands on the method that runs them.
+
+### Interaction handlers
+
+An `InteractionHandler` runs for the buttons, select menus and modals whose custom id names it. The default id parser,
+`StringIdParser`, reads `name.value.value…`: the piece named `name` runs with the values as its second argument, or with
+`null` when the id has none.
+
+```typescript
+import { InteractionHandler } from '@skyra/http-framework';
+
+// Runs for the custom id `vote.yes`, with ['yes'].
+export class UserHandler extends InteractionHandler {
+	public run(interaction: InteractionHandler.ButtonInteraction, [choice]: string[]) {
+		return interaction.update({ content: `You voted ${choice}` });
+	}
+}
+```
+
+To read another format, set `container.idParser` to your own `IIdParser` before creating the client.
+
+### Responses
+
+`reply`, `defer`, `update`, `showModal`, `followup`, and editing or deleting a response's message return an
+`AsyncResult` from [`@sapphire/result`], an `Err` holding a `ResponseError` when Discord rejected the response or the
+HTTP request was already answered. They never throw:
+
+```typescript
+const result = await interaction.reply({ content: 'Hello' });
+if (result.isErr()) return;
+
+const message = result.unwrap();
+await message.update({ content: 'Hello again' });
+```
+
+The router also waits for every response a command or handler sent, awaited or not, and reports each failed one through
+`commandError`, `autocompleteError` or `interactionHandlerError`, once, along with the error it threw or returned. A run
+with a failed response emits the error event instead of the success event.
+
 ### Client
 
-The `Client` class contains the HTTP server, powered by [`node:http`], it also registers a handler that processes
-whether or not the HTTP request comes from Discord and processes the information accordingly, handling the heavyweight
-in the background.
+The `Client` class runs the HTTP server, powered by [`node:http`]. It checks that each request comes from Discord and
+routes the interaction to its command or handler.
 
 ```typescript
 import { Client } from '@skyra/http-framework';
@@ -102,10 +137,10 @@ const client = new Client({
 	discordPublicKey: process.env.DISCORD_PUBLIC_KEY
 });
 
-// Load all the commands and message component handlers:
+// Load all the commands, interaction handlers and listeners:
 await client.load();
 
-// Start up the HTTP server;
+// Start up the HTTP server:
 await client.listen({ port: 3000 });
 ```
 
@@ -113,13 +148,13 @@ A bot that also connects to the gateway can share its REST (and its rate limits)
 `new Client({ rest: core.rest })` for a `@discordjs/core` client; interactions still arrive over HTTP only.
 
 With `replyMode: 'rest'`, replies go to Discord's interaction callback endpoint through that REST: once the router finds
-the command or handler, it answers Discord's HTTP request with 202 and runs it. Reply methods resolve to a `Result` in
-either mode, an `Err` when the reply failed.
+the command or handler, it answers Discord's HTTP request with 202 and runs it. Responses return a `Result` in either
+mode.
 
 ### ApplicationCommandRegistry
 
 The `ApplicationCommandRegistry` is `@skyra/http-framework`'s centralized registry and uses [`@discordjs/rest`] to
-register them in Discord.
+register the commands in Discord.
 
 ```typescript
 // Assuming you have the code above, and that you called `client.load()`:
@@ -160,5 +195,7 @@ await applicationCommandRegistry.pushGuildRestrictedCommands();
 > already called automatically for you.
 
 [`node:http`]: https://nodejs.org/api/http.html
+[`@discordjs/builders`]: https://www.npmjs.com/package/@discordjs/builders
 [`@discordjs/rest`]: https://www.npmjs.com/package/@discordjs/rest
 [`@sapphire/pieces`]: https://www.npmjs.com/package/@sapphire/pieces
+[`@sapphire/result`]: https://www.npmjs.com/package/@sapphire/result
