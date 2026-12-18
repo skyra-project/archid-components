@@ -11,6 +11,7 @@ import {
 } from 'discord-api-types/v10';
 import type { AddFiles, AsyncDiscordResult } from '../utils/util-types.js';
 import { resultFromDiscord } from '../utils/util.js';
+import { trackResponse } from './common/responses.js';
 import { Data } from './common/symbols.js';
 import type { BaseInteraction } from './interactions/index.js';
 
@@ -55,13 +56,16 @@ export class PartialMessage<I extends BaseInteraction = BaseInteraction> {
 	 * @param data The data to be sent.
 	 */
 	public async update({ files, ...body }: UpdateResponseOptions): AsyncDiscordResult<Message> {
-		const result = await resultFromDiscord(
-			container.rest.patch(Routes.webhookMessage(this.interaction.applicationId, this.interaction.token, this.id), {
-				body,
-				files,
-				auth: false,
-				query: makeURLSearchParams({ thread_id: this.thread?.id })
-			}) as Promise<RESTPatchAPIInteractionOriginalResponseResult>
+		const result = await trackResponse(
+			this.interaction,
+			resultFromDiscord(
+				container.rest.patch(Routes.webhookMessage(this.interaction.applicationId, this.interaction.token, this.id), {
+					body,
+					files,
+					auth: false,
+					query: makeURLSearchParams({ thread_id: this.thread?.id })
+				}) as Promise<RESTPatchAPIInteractionOriginalResponseResult>
+			)
 		);
 		return result.map((data) => new Message(this.interaction, data));
 	}
@@ -70,11 +74,14 @@ export class PartialMessage<I extends BaseInteraction = BaseInteraction> {
 	 * Deletes the message.
 	 */
 	public async delete(): AsyncDiscordResult<this> {
-		const result = await resultFromDiscord(
-			container.rest.delete(Routes.webhookMessage(this.interaction.applicationId, this.interaction.token, this.id), {
-				auth: false,
-				query: makeURLSearchParams({ thread_id: this.thread?.id })
-			}) as Promise<RESTDeleteAPIInteractionOriginalResponseResult>
+		const result = await trackResponse(
+			this.interaction,
+			resultFromDiscord(
+				container.rest.delete(Routes.webhookMessage(this.interaction.applicationId, this.interaction.token, this.id), {
+					auth: false,
+					query: makeURLSearchParams({ thread_id: this.thread?.id })
+				}) as Promise<RESTDeleteAPIInteractionOriginalResponseResult>
+			)
 		);
 		return result.map(() => this);
 	}

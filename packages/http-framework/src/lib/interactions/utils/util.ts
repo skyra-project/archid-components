@@ -1,6 +1,6 @@
 import type { ServerResponse } from 'node:http';
 import { container } from '@sapphire/pieces';
-import { AsyncResult } from '@sapphire/result';
+import { AsyncResult, type Result } from '@sapphire/result';
 import {
 	ApplicationCommandType,
 	ComponentType,
@@ -12,6 +12,7 @@ import {
 } from 'discord-api-types/v10';
 import { HttpCodes } from '../../api/HttpCodes.js';
 import { ErrorMessages } from '../../utils/constants.js';
+import { settleResponses } from '../structures/common/responses.js';
 import {
 	AutocompleteInteraction,
 	ChatInputCommandInteraction,
@@ -190,4 +191,39 @@ export function handleError(response: ServerResponse, error: unknown, replied = 
 
 export function resultFromDiscord<T>(promise: Promise<T>): AsyncResult<T, DiscordError> {
 	return AsyncResult.from<T, DiscordError>(promise);
+}
+
+/**
+ * Reports how a command, autocomplete or handler ran, once its responses settled. The error it threw or returned, and
+ * each of its responses that failed, even one it neither awaited nor returned, go to `onError` and to
+ * {@linkcode handleError}, each error once. With none, its value goes to `onSuccess`.
+ *
+ * @param response The HTTP request.
+ * @param structure The interaction the run responded to.
+ * @param result The run's outcome.
+ * @param onSuccess Emits the success event.
+ * @param onError Emits the error event.
+ */
+export async function reportRun(
+	response: ServerResponse,
+	structure: { readonly replied: boolean },
+	result: Result<unknown, unknown>,
+	onSuccess: (value: unknown) => void,
+	onError: (error: unknown) => void
+): Promise<void> {
+	const failed = await settleResponses(structure);
+	const errors = result.match({
+		ok: () => failed,
+		err: (error) => [error, ...failed.filter((entry) => entry !== error)]
+	});
+
+	if (errors.length === 0) {
+		onSuccess(result.unwrap());
+		return;
+	}
+
+	for (const error of errors) {
+		onError(error);
+		handleError(response, error, structure.replied);
+	}
 }

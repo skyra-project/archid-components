@@ -11,6 +11,7 @@ import {
 import type { AsyncDiscordResult, ReplyError } from '../../../utils/util-types.js';
 import { resultFromDiscord } from '../../../utils/util.js';
 import { Message, PartialMessage } from '../../Message.js';
+import { trackResponse } from '../../common/responses.js';
 import { BaseInteraction } from './BaseInteraction.js';
 import type {
 	DeferResponseData,
@@ -61,12 +62,15 @@ export class CommandInteraction<T extends BaseCommandInteractionType> extends Ba
 	 * @param data The data to be sent.
 	 */
 	public async followup({ files, ...body }: FollowupOptions): AsyncDiscordResult<Message<this>> {
-		const result = await resultFromDiscord(
-			container.rest.post(Routes.webhook(this.applicationId, this.token), {
-				body,
-				files,
-				auth: false
-			}) as Promise<RESTPostAPIInteractionFollowupResult>
+		const result = await trackResponse(
+			this,
+			resultFromDiscord(
+				container.rest.post(Routes.webhook(this.applicationId, this.token), {
+					body,
+					files,
+					auth: false
+				}) as Promise<RESTPostAPIInteractionFollowupResult>
+			)
 		);
 
 		return result.map((message) => new Message(this, message));

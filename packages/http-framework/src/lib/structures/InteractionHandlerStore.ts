@@ -3,7 +3,7 @@ import { container, Store } from '@sapphire/pieces';
 import { Result } from '@sapphire/result';
 import type { APIMessageComponentInteraction, APIModalSubmitInteraction } from 'discord-api-types/v10';
 import { HttpCodes } from '../api/HttpCodes.js';
-import { acceptInteraction, handleError, rejectInteraction } from '../interactions/utils/util.js';
+import { acceptInteraction, rejectInteraction, reportRun } from '../interactions/utils/util.js';
 import { ErrorMessages } from '../utils/constants.js';
 import { InteractionHandler } from './InteractionHandler.js';
 
@@ -36,11 +36,13 @@ export class InteractionHandlerStore extends Store<InteractionHandler, 'interact
 		const context = { handler, interaction, structure };
 		container.client.emit('interactionHandlerRun', context);
 		const result = await Result.fromAsync(() => handler.run(structure, parsed.content));
-		result
-			.inspect((value) => container.client.emit('interactionHandlerSuccess', context, value))
-			.inspectErr(
-				(error) => (container.client.emit('interactionHandlerError', error, context), handleError(response, error, structure.replied))
-			);
+		await reportRun(
+			response,
+			structure,
+			result,
+			(value) => container.client.emit('interactionHandlerSuccess', context, value),
+			(error) => container.client.emit('interactionHandlerError', error, context)
+		);
 
 		container.client.emit('interactionHandlerFinish', context);
 		return response;

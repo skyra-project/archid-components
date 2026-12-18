@@ -4,6 +4,7 @@ import { InteractionResponseType, Routes, type APIModalSubmitInteraction, type R
 import type { AsyncDiscordResult, ReplyError } from '../../utils/util-types.js';
 import { resultFromDiscord } from '../../utils/util.js';
 import { Message, PartialMessage } from '../Message.js';
+import { trackResponse } from '../common/responses.js';
 import { Data } from '../common/symbols.js';
 import { BaseInteraction } from './base/BaseInteraction.js';
 import type {
@@ -67,12 +68,15 @@ export class ModalSubmitInteraction extends BaseInteraction<ModalSubmitInteracti
 	 * @param data The data to be sent.
 	 */
 	public async followup({ files, ...body }: FollowupOptions): AsyncDiscordResult<Message<this>> {
-		const result = await resultFromDiscord(
-			container.rest.post(Routes.webhook(this.applicationId, this.token), {
-				body,
-				files,
-				auth: false
-			}) as Promise<RESTPostAPIInteractionFollowupResult>
+		const result = await trackResponse(
+			this,
+			resultFromDiscord(
+				container.rest.post(Routes.webhook(this.applicationId, this.token), {
+					body,
+					files,
+					auth: false
+				}) as Promise<RESTPostAPIInteractionFollowupResult>
+			)
 		);
 
 		return result.map((message) => new Message(this, message));

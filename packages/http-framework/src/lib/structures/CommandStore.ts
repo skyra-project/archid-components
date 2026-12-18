@@ -16,7 +16,7 @@ import {
 	transformMessageInteraction,
 	transformUserInteraction
 } from '../interactions/index.js';
-import { acceptInteraction, handleError, rejectInteraction } from '../interactions/utils/util.js';
+import { acceptInteraction, rejectInteraction, reportRun } from '../interactions/utils/util.js';
 import { ErrorMessages } from '../utils/constants.js';
 import { Command } from './Command.js';
 import { CommandLoaderStrategy } from './CommandLoaderStrategy.js';
@@ -66,9 +66,13 @@ export class CommandStore extends Store<Command, 'commands'> {
 		const context = { command, interaction, structure };
 		container.client.emit('commandRun', context);
 		const result = await Result.fromAsync(() => this.#runCommandMethod(command, method, structure));
-		result
-			.inspect((value) => container.client.emit('commandSuccess', context, value))
-			.inspectErr((error) => (container.client.emit('commandError', error, context), handleError(response, error, structure.replied)));
+		await reportRun(
+			response,
+			structure,
+			result,
+			(value) => container.client.emit('commandSuccess', context, value),
+			(error) => container.client.emit('commandError', error, context)
+		);
 
 		container.client.emit('commandFinish', context);
 		return response;
@@ -107,9 +111,13 @@ export class CommandStore extends Store<Command, 'commands'> {
 
 		container.client.emit('autocompleteRun', context);
 		const result = await Result.fromAsync(() => command.autocompleteRun(structure, options));
-		result
-			.inspect((value) => container.client.emit('autocompleteSuccess', context, value))
-			.inspectErr((error) => (container.client.emit('autocompleteError', error, context), handleError(response, error, structure.replied)));
+		await reportRun(
+			response,
+			structure,
+			result,
+			(value) => container.client.emit('autocompleteSuccess', context, value),
+			(error) => container.client.emit('autocompleteError', error, context)
+		);
 
 		container.client.emit('autocompleteFinish', context);
 		return response;
