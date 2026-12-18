@@ -1,5 +1,6 @@
 import { makeURLSearchParams } from '@discordjs/rest';
 import { container } from '@sapphire/pieces';
+import type { AsyncResult } from '@sapphire/result';
 import { isNullishOrEmpty } from '@sapphire/utilities';
 import type { APIMessage, RESTDeleteAPIInteractionOriginalResponseResult } from 'discord-api-types/v10';
 import {
@@ -9,7 +10,7 @@ import {
 	type RESTPatchAPIInteractionOriginalResponseJSONBody,
 	type RESTPatchAPIInteractionOriginalResponseResult
 } from 'discord-api-types/v10';
-import type { AddFiles, AsyncDiscordResult } from '../utils/util-types.js';
+import type { AddFiles, DiscordError, ResponseError } from '../utils/util-types.js';
 import { resultFromDiscord } from '../utils/util.js';
 import { trackResponse } from './common/responses.js';
 import { Data } from './common/symbols.js';
@@ -41,22 +42,21 @@ export class PartialMessage<I extends BaseInteraction = BaseInteraction> {
 	/**
 	 * Retrieves the message from Discord, returns a clone of the instance.
 	 */
-	public async get(): AsyncDiscordResult<Message> {
-		const result = await resultFromDiscord(
+	public get(): AsyncResult<Message<I>, DiscordError> {
+		return resultFromDiscord(
 			container.rest.get(Routes.webhookMessage(this.interaction.applicationId, this.interaction.token, this.id), {
 				auth: false,
 				query: makeURLSearchParams({ thread_id: this.thread?.id })
 			}) as Promise<RESTGetAPIInteractionOriginalResponseResult>
-		);
-		return result.map((data) => new Message(this.interaction, data));
+		).map((data) => new Message(this.interaction, data));
 	}
 
 	/**
 	 * Updates the message, returns a clone of the instance.
 	 * @param data The data to be sent.
 	 */
-	public async update({ files, ...body }: UpdateResponseOptions): AsyncDiscordResult<Message> {
-		const result = await trackResponse(
+	public update({ files, ...body }: UpdateResponseOptions): AsyncResult<Message<I>, ResponseError> {
+		return trackResponse(
 			this.interaction,
 			resultFromDiscord(
 				container.rest.patch(Routes.webhookMessage(this.interaction.applicationId, this.interaction.token, this.id), {
@@ -66,15 +66,14 @@ export class PartialMessage<I extends BaseInteraction = BaseInteraction> {
 					query: makeURLSearchParams({ thread_id: this.thread?.id })
 				}) as Promise<RESTPatchAPIInteractionOriginalResponseResult>
 			)
-		);
-		return result.map((data) => new Message(this.interaction, data));
+		).map((data) => new Message(this.interaction, data));
 	}
 
 	/**
 	 * Deletes the message.
 	 */
-	public async delete(): AsyncDiscordResult<this> {
-		const result = await trackResponse(
+	public delete(): AsyncResult<this, ResponseError> {
+		return trackResponse(
 			this.interaction,
 			resultFromDiscord(
 				container.rest.delete(Routes.webhookMessage(this.interaction.applicationId, this.interaction.token, this.id), {
@@ -82,8 +81,7 @@ export class PartialMessage<I extends BaseInteraction = BaseInteraction> {
 					query: makeURLSearchParams({ thread_id: this.thread?.id })
 				}) as Promise<RESTDeleteAPIInteractionOriginalResponseResult>
 			)
-		);
-		return result.map(() => this);
+		).map(() => this);
 	}
 }
 

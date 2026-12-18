@@ -7,7 +7,7 @@ import {
 	type APIMessageComponentSelectMenuInteraction,
 	type RESTPostAPIInteractionFollowupResult
 } from 'discord-api-types/v10';
-import type { AsyncDiscordResult, ReplyError } from '../../../utils/util-types.js';
+import type { ResponseError } from '../../../utils/util-types.js';
 import { resultFromDiscord } from '../../../utils/util.js';
 import { Message, PartialMessage } from '../../Message.js';
 import { trackResponse } from '../../common/responses.js';
@@ -39,7 +39,7 @@ export abstract class MessageComponentInteraction<T extends MessageComponentInte
 	/**
 	 * ACK a button interaction and update it to a loading state.
 	 */
-	public deferUpdate(): AsyncResult<PartialMessage<this>, ReplyError> {
+	public deferUpdate(): AsyncResult<PartialMessage<this>, ResponseError> {
 		const body: DeferUpdateResult = { type: InteractionResponseType.DeferredMessageUpdate };
 		return this._sendReply(body).map(() => new PartialMessage(this));
 	}
@@ -48,7 +48,7 @@ export abstract class MessageComponentInteraction<T extends MessageComponentInte
 	 * Edits the original interaction message.
 	 * @param options The data to be sent.
 	 */
-	public update(options?: UpdateOptions): AsyncResult<PartialMessage<this>, ReplyError> {
+	public update(options?: UpdateOptions): AsyncResult<PartialMessage<this>, ResponseError> {
 		const { files, ...data } = options ?? {};
 		const body: UpdateData = { type: InteractionResponseType.UpdateMessage, data: options && data };
 		return this._sendReply(body, files).map(() => new PartialMessage(this));
@@ -58,7 +58,7 @@ export abstract class MessageComponentInteraction<T extends MessageComponentInte
 	 * Responds to the interaction with a message.
 	 * @param options The data to be sent.
 	 */
-	public reply(options: MessageResponseOptions): AsyncResult<PartialMessage<this>, ReplyError> {
+	public reply(options: MessageResponseOptions): AsyncResult<PartialMessage<this>, ResponseError> {
 		const { files, ...data } = options;
 		const body: MessageResponseData = { type: InteractionResponseType.ChannelMessageWithSource, data };
 		return this._sendReply(body, files).map(() => new PartialMessage(this));
@@ -68,7 +68,7 @@ export abstract class MessageComponentInteraction<T extends MessageComponentInte
 	 * ACK an interaction and edit a response later. The user sees a loading state.
 	 * @param data The data to be sent, if any.
 	 */
-	public defer(data?: DeferResponseOptions): AsyncResult<PartialMessage<this>, ReplyError> {
+	public defer(data?: DeferResponseOptions): AsyncResult<PartialMessage<this>, ResponseError> {
 		const body: DeferResponseData = { type: InteractionResponseType.DeferredChannelMessageWithSource, data };
 		return this._sendReply(body).map(() => new PartialMessage(this));
 	}
@@ -77,7 +77,7 @@ export abstract class MessageComponentInteraction<T extends MessageComponentInte
 	 * Responds to the interaction with a popup modal.
 	 * @param data The data to be sent.
 	 */
-	public showModal(data: ModalResponseOptions): AsyncResult<void, ReplyError> {
+	public showModal(data: ModalResponseOptions): AsyncResult<void, ResponseError> {
 		const body: ModalResponseData = { type: InteractionResponseType.Modal, data };
 		return this._sendReply(body);
 	}
@@ -86,8 +86,8 @@ export abstract class MessageComponentInteraction<T extends MessageComponentInte
 	 * Sends a follow-up message.
 	 * @param data The data to be sent.
 	 */
-	public async followup({ files, ...body }: FollowupOptions): AsyncDiscordResult<Message<this>> {
-		const result = await trackResponse(
+	public followup({ files, ...body }: FollowupOptions): AsyncResult<Message<this>, ResponseError> {
+		return trackResponse(
 			this,
 			resultFromDiscord(
 				container.rest.post(Routes.webhook(this.applicationId, this.token), {
@@ -96,8 +96,6 @@ export abstract class MessageComponentInteraction<T extends MessageComponentInte
 					auth: false
 				}) as Promise<RESTPostAPIInteractionFollowupResult>
 			)
-		);
-
-		return result.map((message) => new Message(this, message));
+		).map((message) => new Message(this, message));
 	}
 }
