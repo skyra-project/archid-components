@@ -11,8 +11,9 @@ import {
 	type RESTGetAPIChannelResult,
 	type RESTGetAPIGuildResult
 } from 'discord-api-types/v10';
-import type { DiscordError, ReplyError } from '../../../utils/util-types.js';
+import type { DiscordError, ResponseError } from '../../../utils/util-types.js';
 import { resultFromDiscord } from '../../../utils/util.js';
+import { trackResponse } from '../../common/responses.js';
 import { Data, Responder } from '../../common/symbols.js';
 import type { InteractionResponder } from '../../responders/InteractionResponder.js';
 
@@ -247,8 +248,11 @@ export abstract class BaseInteraction<T extends BaseInteractionType = BaseIntera
 	 * Sends the initial response through the responder. The send starts synchronously, so `replied` is `true` as soon as
 	 * this returns; failures, including replying twice, resolve to `Err` instead of throwing.
 	 */
-	protected _sendReply(data: NonNullObject, files?: RawFile[]): AsyncResult<void, ReplyError> {
-		return AsyncResult.from<void, ReplyError>(() => this[Responder].send(this, data, files));
+	protected _sendReply(data: NonNullObject, files?: RawFile[]): AsyncResult<void, ResponseError> {
+		return trackResponse(
+			this,
+			AsyncResult.from<void, ResponseError>(() => this[Responder].send(this, data, files))
+		);
 	}
 }
 

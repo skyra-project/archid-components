@@ -58,11 +58,21 @@ export interface ClientEvents {
 	 */
 	commandMethodUnknown: [context: ClientEventCommandContext];
 	commandRun: [context: ClientEventCommandContext];
+	/**
+	 * A command that ran without throwing or returning an error, and whose responses all succeeded.
+	 */
 	commandSuccess: [context: ClientEventCommandContext, value: unknown];
+	/**
+	 * Emitted once for the error a command threw or returned, and once for each of its responses that failed, even one
+	 * it neither awaited nor returned.
+	 */
 	commandError: [error: unknown, context: ClientEventCommandContext];
 	commandFinish: [context: ClientEventCommandContext];
 	autocompleteRun: [context: ClientEventAutocompleteContext];
 	autocompleteSuccess: [context: ClientEventAutocompleteContext, value: unknown];
+	/**
+	 * Emitted like {@linkcode ClientEvents.commandError}, for an autocomplete.
+	 */
 	autocompleteError: [error: unknown, context: ClientEventAutocompleteContext];
 	autocompleteFinish: [context: ClientEventAutocompleteContext];
 	/**
@@ -77,6 +87,9 @@ export interface ClientEvents {
 	interactionHandlerNameUnknown: [structure: InteractionHandler.Interaction];
 	interactionHandlerRun: [context: ClientEventInteractionHandlerContext];
 	interactionHandlerSuccess: [context: ClientEventInteractionHandlerContext, value: unknown];
+	/**
+	 * Emitted like {@linkcode ClientEvents.commandError}, for a component or modal handler.
+	 */
 	interactionHandlerError: [error: unknown, context: ClientEventInteractionHandlerContext];
 	interactionHandlerFinish: [context: ClientEventInteractionHandlerContext];
 }

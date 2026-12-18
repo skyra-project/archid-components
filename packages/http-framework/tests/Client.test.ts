@@ -155,10 +155,20 @@ describe('Client', () => {
 			}
 		}
 
+		@RegisterCommand({ name: 'ignores', description: 'Replies twice, neither awaiting nor returning the second reply' })
+		class IgnoresReplyCommand extends Command {
+			public override chatInputRun(interaction: Command.ChatInputInteraction) {
+				void interaction.reply({ content: 'first' });
+				void interaction.reply({ content: 'second' });
+				return 'done';
+			}
+		}
+
 		beforeAll(async () => {
 			new Client({ clientId: '1' });
 			await container.stores.get('commands').loadPiece({ name: 'twice', piece: ReturnsReplyCommand });
 			await container.stores.get('commands').loadPiece({ name: 'awaits', piece: AwaitsReplyCommand });
+			await container.stores.get('commands').loadPiece({ name: 'ignores', piece: IgnoresReplyCommand });
 			await container.stores.get('commands').loadAll();
 		});
 
@@ -207,10 +217,12 @@ describe('Client', () => {
 			expect(JSON.parse(response.body!)).toEqual({ message: 'Received unknown interaction type' });
 		});
 
-		// Replies resolve to a Result: one the command returns still reaches commandError, one it only awaits doesn't.
+		// Replies resolve to a Result, and a failed one reaches commandError once, whether the command returns it, only
+		// awaits it, or ignores it.
 		test.each([
 			['returned', 'twice', ['commandError']],
-			['awaited', 'awaits', ['commandSuccess']]
+			['awaited', 'awaits', ['commandError']],
+			['ignored', 'ignores', ['commandError']]
 		])('GIVEN a failed reply that is %s THEN emits %s', async (_, name, expected) => {
 			const client = new TestClient({ clientId: '1', httpReplyOnError: false });
 			const events: string[] = [];
@@ -270,12 +282,17 @@ describe('Client', () => {
 			expect((replies[0] as { isOk(): boolean }).isOk()).toBe(true);
 		});
 
-		test('GIVEN the callback fails THEN the reply resolves to Err with the error', async () => {
+		test('GIVEN the callback fails THEN the reply resolves to Err with the error, which reaches commandError', async () => {
 			const error = new Error('Unknown interaction');
 			const { client } = makeRestClient(() => Promise.reject(error));
+			const commandError = vi.fn();
+			client.on('commandError', commandError);
+			client.on('error', () => {});
 			await client.handle(chatInput('greet'), new FakeResponse());
 
 			expect((replies[0] as { unwrapErr(): unknown }).unwrapErr()).toBe(error);
+			expect(commandError).toHaveBeenCalledOnce();
+			expect(commandError.mock.calls[0][0]).toBe(error);
 		});
 
 		test('GIVEN an unknown command THEN answers 501 over HTTP and posts nothing', async () => {
