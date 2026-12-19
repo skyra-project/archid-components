@@ -53,16 +53,16 @@
 		"@sapphire/utilities": "^4.0.0",
 		"@skyra/i18next-backend": "workspace:^",
 		"discord-api-types": "^0.38.62",
-		"i18next": "^27.2.11",
+		"i18next": "^27.2.15",
 		"tslib": "^2.9.1"
 	},
 	"devDependencies": {
 		"@favware/cliff-jumper": "^6.1.0",
 		"@vitest/coverage-v8": "^5.1.2",
-		"oxlint": "^1.96.0",
-		"tsdown": "^0.23.8",
+		"oxlint": "^1.98.0",
+		"tsdown": "^0.23.11",
 		"typescript": "~6.0.3",
-		"vite": "^8.4.1",
+		"vite": "^8.4.4",
 		"vitest": "^5.1.2"
 	},
 	"engines": {
